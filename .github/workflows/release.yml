@@ -240,10 +240,14 @@ jobs:
         working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
         # PWA 放在下載頁的 app/ 底下
         run: flutter build web --release --base-href "${{ needs.prepare.outputs.prefix }}app/"
+      - name: 整理 PWA 輸出
+        working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
+        # upload-artifact 不接受路徑裡有 ./，先複製到固定位置
+        run: cp -R build/web "$RUNNER_TEMP/web"
       - uses: actions/upload-artifact@v4
         with:
           name: web
-          path: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}/build/web
+          path: ${{ runner.temp }}/web
           if-no-files-found: error
 
   publish:

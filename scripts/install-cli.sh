@@ -33,7 +33,7 @@ if [[ -n "$asset" && "$release_tag" == v* ]] && command -v gh >/dev/null; then
 fi
 
 if [[ "$downloaded" != true ]]; then
-  echo "沒有預先編好的 openship（$ref），改從原始碼編譯"
+  echo "沒有預先編好的 openship（${ref}），改從原始碼編譯"
   cargo build --release --locked -p openship --manifest-path "$src_dir/Cargo.toml"
   cp "$src_dir/target/release/openship" "$bin_dir/"
 fi
