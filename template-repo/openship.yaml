@@ -1,0 +1,19 @@
+# OpenShip 設定：改成你自己的 app 資料，然後執行 `openship validate` 檢查。
+app:
+  name: My App
+  bundle_id: com.example.myapp
+  android_package: com.example.myapp
+  developer: Your Name
+  subtitle: 一份程式碼，三個平台
+  description: |
+    OpenShip 的範例 app。從同一份 Flutter 程式碼，推一次 tag 就同時發布
+    Android APK、iOS（SideStore）與網頁版 PWA。
+  icon: web/icons/Icon-512.png
+  screenshots: []
+  tint_color: "#3B82F6"
+  min_ios_version: "13.0"
+
+platforms: [android, ios, web]
+
+site:
+  language: zh-TW

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenShip 安裝精靈</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <aside>
+      <h1>OpenShip</h1>
+      <p class="tagline">在 iPhone 上安裝 SideStore</p>
+      <ol id="steps"></ol>
+      <p class="privacy">這個精靈不會詢問或保存你的 Apple ID 密碼。</p>
+    </aside>
+
+    <main>
+      <section data-step="env">
+        <h2>檢查電腦環境</h2>
+        <p>Windows 需要 Apple 的裝置驅動程式，才能透過 USB 跟 iPhone 溝通。安裝 Microsoft Store 的「Apple 裝置」app 或 iTunes 其中一個即可。</p>
+        <div class="status" id="env-status">檢查中…</div>
+        <div class="actions">
+          <button type="button" data-link="apple-devices">安裝「Apple 裝置」</button>
+          <button type="button" data-link="itunes" class="secondary">改裝 iTunes</button>
+          <button type="button" id="env-retry" class="secondary">重新檢查</button>
+        </div>
+      </section>
+
+      <section data-step="device" hidden>
+        <h2>連接 iPhone</h2>
+        <ol class="howto">
+          <li>用 USB 線把 iPhone 接到電腦，並解鎖手機。</li>
+          <li>手機跳出「要信任這部電腦嗎？」時按<strong>信任</strong>，再輸入手機密碼。</li>
+          <li>下面出現「已信任」就可以繼續。</li>
+        </ol>
+        <ul id="device-list" class="devices"></ul>
+        <p class="hint" id="device-hint">正在尋找裝置…</p>
+      </section>
+
+      <section data-step="pair" hidden>
+        <h2>產生配對檔</h2>
+        <p>SideStore 之後在手機上自己重簽 app 時，需要這個配對檔代替電腦跟手機溝通。檔案只存在你的電腦，不會上傳。</p>
+        <div class="actions">
+          <button type="button" id="pair-create">產生配對檔</button>
+          <button type="button" id="pair-reveal" class="secondary" hidden>開啟資料夾</button>
+        </div>
+        <div class="status" id="pair-status"></div>
+        <details>
+          <summary>這個檔案要怎麼放到手機上？</summary>
+          <p>第一次開啟 SideStore 時，它會請你選擇配對檔。把檔案傳到手機的「檔案」app 即可，例如放進 iCloud Drive、用 Email 寄給自己，或用「Apple 裝置」app 的檔案分享。</p>
+          <p class="warn">配對檔等同這台電腦對手機的存取權限，不要分享給別人。</p>
+        </details>
+      </section>
+
+      <section data-step="sidestore" hidden>
+        <h2>安裝 SideStore</h2>
+        <p>SideStore 會用<strong>你自己的 Apple ID</strong>在手機上簽名 app。安裝與登入請使用 SideStore 官方提供的安裝工具，帳號密碼只會在官方流程裡輸入。</p>
+        <ol class="howto">
+          <li>打開 SideStore 官網，依說明下載官方安裝工具。</li>
+          <li>建議使用另外申請的 Apple ID，不要用主要帳號。</li>
+          <li>安裝完成後，手機主畫面會出現 SideStore。</li>
+        </ol>
+        <div class="actions">
+          <button type="button" data-link="sidestore">開啟 SideStore 官網</button>
+          <button type="button" data-link="guide" class="secondary">看圖文教學</button>
+        </div>
+      </section>
+
+      <section data-step="developer" hidden>
+        <h2>開啟開發者模式並信任描述檔</h2>
+        <ol class="howto">
+          <li id="devmode-step">打開「設定」→「隱私權與安全性」→「開發者模式」，開啟後依指示重新開機。</li>
+          <li>打開「設定」→「一般」→「VPN 與裝置管理」，點你的 Apple ID，按「信任」。</li>
+          <li>打開 SideStore，選擇剛剛的配對檔。</li>
+          <li>依 SideStore 的說明安裝它需要的 VPN app，之後重簽就不必再接電腦。</li>
+        </ol>
+      </section>
+
+      <section data-step="source" hidden>
+        <h2>加入 app 來源</h2>
+        <p>最後把開發者的 app 來源加入 SideStore，之後新版本會自動出現在 SideStore 裡。</p>
+        <label for="source-url">來源網址（下載頁上的 apps.json）</label>
+        <div class="row">
+          <input id="source-url" type="url" placeholder="https://user.github.io/app/apps.json" spellcheck="false" />
+          <button type="button" id="source-make">產生 QR code</button>
+        </div>
+        <div class="status" id="source-status"></div>
+        <figure id="source-qr" hidden>
+          <div id="source-qr-svg"></div>
+          <figcaption>用 iPhone 相機掃描，會直接在 SideStore 加入來源。</figcaption>
+        </figure>
+        <p class="done" id="done" hidden>完成！之後每 7 天打開 SideStore 重新整理一次就好。</p>
+      </section>
+
+      <nav>
+        <button type="button" id="back" class="secondary">上一步</button>
+        <button type="button" id="next">下一步</button>
+      </nav>
+    </main>
+  </body>
+</html>

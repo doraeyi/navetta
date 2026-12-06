@@ -1,0 +1,72 @@
+---
+layout: ../../../layouts/Doc.astro
+title: "Developers: first release"
+---
+
+Goal: an app that Android and iOS users can download, in about 30 minutes.
+
+## Requirements
+
+- Windows with [Flutter](https://docs.flutter.dev/get-started/install/windows) and Git
+- A **public** GitHub repository. macOS runners are free for public repos, which is what builds the iOS app.
+
+## 1. Create the project
+
+Click **Use this template** on the OpenShip template repo, clone it, and set your own bundle id:
+
+```bash
+flutter create --org com.yourname --project-name myapp .
+```
+
+Already have a Flutter project? Copy `openship.yaml` and `.github/workflows/` from the template.
+
+## 2. Fill in openship.yaml
+
+```yaml
+app:
+  name: My Budget
+  bundle_id: com.yourname.myapp        # must match the iOS project
+  android_package: com.yourname.myapp  # must match applicationId
+  developer: Your Name
+  description: |
+    What the app does.
+  icon: web/icons/Icon-512.png
+```
+
+Then check it with the [openship CLI](https://github.com/doraeyi/openship/releases):
+
+```bash
+openship validate
+```
+
+It checks the format, that the icon exists, and that the bundle ids match the native projects. If they differ, SideStore treats each release as a different app and users never get updates.
+
+## 3. Enable GitHub Pages
+
+**Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+## 4. Android signing (recommended)
+
+See [Android signing](../android-signing/). Without it, releases are signed with a debug key.
+
+## 5. Release
+
+```bash
+git tag v1.0.0
+git push origin main v1.0.0
+```
+
+About 15 minutes later:
+
+| Output | Location |
+| --- | --- |
+| APK, IPA | GitHub Release `v1.0.0` |
+| Download page | `https://<user>.github.io/<repo>/` |
+| SideStore source | `https://<user>.github.io/<repo>/apps.json` |
+| Web app | `https://<user>.github.io/<repo>/app/` |
+
+## Later releases
+
+Push a new tag such as `v1.1.0`. The version is written into pubspec, Info.plist and build.gradle; the build number is derived from it (`1.2.3` → `1002003`), so every new version must be higher. Tags with a `-`, like `v2.0.0-beta.1`, become GitHub pre-releases.
+
+Every pull request runs `check.yml`: tests plus a full build of all platforms without publishing. The download page preview is attached as the `site-preview` artifact.

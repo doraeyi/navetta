@@ -1,0 +1,48 @@
+{
+  "language": "zh-TW",
+  "app": {
+    "name": "Hello OpenShip",
+    "developer": "OpenShip",
+    "subtitle": "一份程式碼，三個平台",
+    "description": "OpenShip 的範例 app。從同一份 Flutter 程式碼，推一次 tag 就同時發布\nAndroid APK、iOS（SideStore）與網頁版 PWA。",
+    "icon": "sample/icon.png",
+    "screenshots": [],
+    "tint_color": "#3B82F6",
+    "bundle_id": "dev.openship.flutterHello",
+    "min_ios_version": "13.0"
+  },
+  "latest": {
+    "version": "1.1.0",
+    "date": "2026-12-06T10:00:00Z",
+    "notes": "- 新增簽名到期提醒\n- 修正按鈕顏色",
+    "release_url": "https://github.com/example/hello/releases/tag/v1.1.0"
+  },
+  "downloads": {
+    "apk": "https://github.com/example/hello/releases/download/v1.1.0/hello-openship-1.1.0.apk",
+    "ipa": "https://github.com/example/hello/releases/download/v1.1.0/hello-openship-1.1.0.ipa",
+    "pwa": "https://example.github.io/hello/app/",
+    "source": "https://example.github.io/hello/apps.json",
+    "sidestore": "sidestore://source?url=https%3A%2F%2Fexample.github.io%2Fhello%2Fapps.json",
+    "altstore": "altstore://source?url=https%3A%2F%2Fexample.github.io%2Fhello%2Fapps.json"
+  },
+  "repo": {
+    "url": "https://github.com/example/hello",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "commit_url": "https://github.com/example/hello/commit/0123456789abcdef0123456789abcdef01234567"
+  },
+  "history": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-06T10:00:00Z",
+      "notes": "- 新增簽名到期提醒\n- 修正按鈕顏色",
+      "release_url": "https://github.com/example/hello/releases/tag/v1.1.0"
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-11-20T10:00:00Z",
+      "notes": "第一版",
+      "release_url": "https://github.com/example/hello/releases/tag/v1.0.0"
+    }
+  ],
+  "generated_at": "2026-12-06T10:00:00Z"
+}

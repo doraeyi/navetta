@@ -1,0 +1,83 @@
+# OpenShip 自己的 CI：Rust 測試、下載頁測試、發布流程模擬，
+# 並用範例 app 實際跑一次完整的 release workflow（只編譯不發布），確保 workflow 沒壞。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust 測試
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Tauri 在 Linux 需要的系統套件
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  site:
+    name: 下載頁與發布流程模擬
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site-template/package-lock.json
+      - run: npm ci
+        working-directory: site-template
+      - run: npm test
+        working-directory: site-template
+      - run: cargo build -p openship
+      - run: bash scripts/e2e-publish.sh
+      - name: 文件站
+        working-directory: docs
+        run: |
+          npm ci
+          npm run build
+
+  flutter:
+    name: 範例 app 測試
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/flutter-hello
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  release-dry-run:
+    name: 完整發布流程（不發布）
+    uses: ./.github/workflows/release.yml
+    with:
+      openship-repo: ${{ github.repository }}
+      openship-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      app-dir: examples/flutter-hello
+      publish: false

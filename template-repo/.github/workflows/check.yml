@@ -1,0 +1,28 @@
+# 每個 PR 都完整編譯一次三個平台並產生下載頁預覽，但不發布。
+name: Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  build:
+    uses: doraeyi/openship/.github/workflows/release.yml@v0
+    with:
+      openship-ref: v0
+      publish: false

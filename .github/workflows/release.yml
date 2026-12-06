@@ -1,0 +1,379 @@
+# OpenShip 可重用 workflow：一次產出 Android APK、未簽名 IPA、PWA，
+# 上傳 GitHub Release、產生 SideStore source 與下載頁，部署到 GitHub Pages。
+#
+# 使用者 repo 只要寫：
+#
+#   on:
+#     push:
+#       tags: ["v*"]
+#   permissions:
+#     contents: write
+#     pages: write
+#     id-token: write
+#   jobs:
+#     release:
+#       uses: doraeyi/openship/.github/workflows/release.yml@v0
+#       secrets: inherit
+name: OpenShip release
+
+on:
+  workflow_call:
+    inputs:
+      openship-repo:
+        description: 提供 CLI 與下載頁範本的 OpenShip repo
+        type: string
+        default: doraeyi/openship
+      openship-ref:
+        description: OpenShip 的版本（tag 或分支），要跟 uses 後面的 @ 一致
+        type: string
+        default: v0
+      flutter-channel:
+        type: string
+        default: stable
+      flutter-version:
+        description: 指定 Flutter 版本，例如 3.44.4；留空用 channel 的最新版
+        type: string
+        default: ""
+      site-url:
+        description: 下載頁用自訂網域時填，例如 https://app.example.com
+        type: string
+        default: ""
+      publish:
+        description: false 只編譯並產生下載頁預覽，不建立 Release 也不部署（給 PR 檢查用）
+        type: boolean
+        default: true
+      app-dir:
+        description: openship.yaml 所在的資料夾（相對於 repo 根目錄）
+        type: string
+        default: "."
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+    outputs:
+      version:
+        value: ${{ jobs.prepare.outputs.version }}
+      site-url:
+        value: ${{ jobs.prepare.outputs.site_url }}
+
+env:
+  OPENSHIP_DIR: .openship
+
+jobs:
+  prepare:
+    name: 檢查設定與版本
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      tag: ${{ steps.tag.outputs.tag }}
+      platforms: ${{ steps.validate.outputs.platforms }}
+      project_dir: ${{ steps.validate.outputs.project_dir }}
+      slug: ${{ steps.validate.outputs.slug }}
+      site_url: ${{ steps.paths.outputs.site_url }}
+      prefix: ${{ steps.paths.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.openship-repo }}
+          ref: ${{ inputs.openship-ref }}
+          path: ${{ env.OPENSHIP_DIR }}
+      - name: 準備 openship CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+      - name: 檢查 openship.yaml
+        id: validate
+        working-directory: ${{ inputs.app-dir }}
+        run: openship validate
+      - name: 決定版本 tag
+        id: tag
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ inputs.publish }}" == "true" ]]; then
+            echo "::error::要發布必須從 tag 觸發，例如 git tag v1.0.0 && git push origin v1.0.0"
+            exit 1
+          else
+            echo "tag=v0.0.0-ci.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+            # 0.0.0 算出的 build number 是 0，Android 不接受，改用執行編號
+            echo "build=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 算出版本號
+        id: version
+        working-directory: ${{ inputs.app-dir }}
+        run: |
+          build_flag=()
+          [[ -n "${{ steps.tag.outputs.build }}" ]] && build_flag=(--build "${{ steps.tag.outputs.build }}")
+          openship version --tag "${{ steps.tag.outputs.tag }}" "${build_flag[@]}"
+      - name: 算出下載頁網址
+        id: paths
+        run: bash "$OPENSHIP_DIR/scripts/site-paths.sh" "$GITHUB_REPOSITORY" "${{ inputs.site-url }}"
+
+  build-android:
+    name: 編譯 Android APK
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'android')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.openship-repo }}
+          ref: ${{ inputs.openship-ref }}
+          path: ${{ inputs.app-dir }}/${{ env.OPENSHIP_DIR }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ inputs.flutter-channel }}
+          flutter-version: ${{ inputs.flutter-version }}
+          cache: true
+      - name: 準備 openship CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+      - name: 同步版本號
+        run: openship version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
+      - name: flutter build apk
+        working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
+        run: flutter build apk --release
+      - name: 簽名並改檔名
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          apk="$RUNNER_TEMP/out/${{ needs.prepare.outputs.slug }}-${{ needs.prepare.outputs.version }}.apk"
+          cp "${{ needs.prepare.outputs.project_dir }}/build/app/outputs/flutter-apk/app-release.apk" "$apk"
+          bash "$OPENSHIP_DIR/scripts/sign-apk.sh" "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: ${{ runner.temp }}/out/*.apk
+          if-no-files-found: error
+
+  build-ios:
+    name: 編譯 iOS IPA（未簽名）
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'ios')
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.openship-repo }}
+          ref: ${{ inputs.openship-ref }}
+          path: ${{ inputs.app-dir }}/${{ env.OPENSHIP_DIR }}
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ inputs.flutter-channel }}
+          flutter-version: ${{ inputs.flutter-version }}
+          cache: true
+      - name: 準備 openship CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+      - name: 同步版本號
+        run: openship version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
+      - name: flutter build ios --no-codesign
+        working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
+        run: flutter build ios --release --no-codesign
+      - name: 打包成 IPA
+        run: |
+          app_dir="${{ needs.prepare.outputs.project_dir }}/build/ios/iphoneos/Runner.app"
+          work="$RUNNER_TEMP/ipa"
+          mkdir -p "$work/Payload" "$RUNNER_TEMP/out"
+          cp -R "$app_dir" "$work/Payload/"
+          (cd "$work" && zip -qry "$RUNNER_TEMP/out/${{ needs.prepare.outputs.slug }}-${{ needs.prepare.outputs.version }}.ipa" Payload)
+          ls -lh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: ${{ runner.temp }}/out/*.ipa
+          if-no-files-found: error
+
+  build-web:
+    name: 編譯 PWA
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'web')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.openship-repo }}
+          ref: ${{ inputs.openship-ref }}
+          path: ${{ inputs.app-dir }}/${{ env.OPENSHIP_DIR }}
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ inputs.flutter-channel }}
+          flutter-version: ${{ inputs.flutter-version }}
+          cache: true
+      - name: 準備 openship CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+      - name: 同步版本號
+        run: openship version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
+      - name: flutter build web
+        working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
+        # PWA 放在下載頁的 app/ 底下
+        run: flutter build web --release --base-href "${{ needs.prepare.outputs.prefix }}app/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}/build/web
+          if-no-files-found: error
+
+  publish:
+    name: 發布與產生下載頁
+    needs: [prepare, build-android, build-ios, build-web]
+    # 沒選的平台會被 skip，只要沒有失敗就繼續
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      SITE_URL: ${{ needs.prepare.outputs.site_url }}
+      PREFIX: ${{ needs.prepare.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.openship-repo }}
+          ref: ${{ inputs.openship-ref }}
+          path: ${{ env.OPENSHIP_DIR }}
+      - name: 準備 openship CLI
+        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/artifacts
+
+      - name: 整理產出
+        id: files
+        run: |
+          dir="$RUNNER_TEMP/artifacts"
+          apk=$(ls "$dir"/android/*.apk 2>/dev/null | head -n 1 || true)
+          ipa=$(ls "$dir"/ios/*.ipa 2>/dev/null | head -n 1 || true)
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          echo "ipa=$ipa" >> "$GITHUB_OUTPUT"
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
+          [[ -n "$apk" ]] && echo "apk_url=$base/$(basename "$apk")" >> "$GITHUB_OUTPUT"
+          [[ -n "$ipa" ]] && echo "ipa_url=$base/$(basename "$ipa")" >> "$GITHUB_OUTPUT"
+          true
+
+      - name: 建立 GitHub Release
+        if: inputs.publish
+        run: |
+          assets=()
+          [[ -n "${{ steps.files.outputs.apk }}" ]] && assets+=("${{ steps.files.outputs.apk }}")
+          [[ -n "${{ steps.files.outputs.ipa }}" ]] && assets+=("${{ steps.files.outputs.ipa }}")
+          flags=(--generate-notes --title "$TAG")
+          [[ "${{ needs.prepare.outputs.prerelease }}" == "true" ]] && flags+=(--prerelease)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" "${assets[@]}" "${flags[@]}"
+          fi
+          gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+
+      - name: 預覽用的更新說明
+        if: ${{ !inputs.publish }}
+        run: git log -5 --pretty='- %s' > "$RUNNER_TEMP/notes.md"
+
+      - name: 產生 SideStore source（apps.json）
+        if: steps.files.outputs.ipa != ''
+        run: |
+          # 沿用線上那份，保留歷史版本；第一次發布時抓不到是正常的
+          curl -fsSL "$SITE_URL/apps.json" -o "$RUNNER_TEMP/previous.json" || rm -f "$RUNNER_TEMP/previous.json"
+          cd "${{ inputs.app-dir }}"
+          openship source \
+            --version "$VERSION" \
+            --build "${{ needs.prepare.outputs.build }}" \
+            --ipa "${{ steps.files.outputs.ipa }}" \
+            --ipa-url "${{ steps.files.outputs.ipa_url }}" \
+            --site-url "$SITE_URL" \
+            --previous "$RUNNER_TEMP/previous.json" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --out "$RUNNER_TEMP/site/apps.json"
+
+      - name: 產生下載頁資料
+        run: |
+          cd "${{ inputs.app-dir }}"
+          args=(--version "$VERSION" --site-url "$SITE_URL"
+                --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --commit "$GITHUB_SHA"
+                --notes-file "$RUNNER_TEMP/notes.md"
+                --assets-out "$RUNNER_TEMP/site/assets" --out "$RUNNER_TEMP/site.json")
+          [[ -n "${{ steps.files.outputs.apk_url }}" ]] && args+=(--apk-url "${{ steps.files.outputs.apk_url }}")
+          [[ -n "${{ steps.files.outputs.ipa_url }}" ]] && args+=(--ipa-url "${{ steps.files.outputs.ipa_url }}")
+          [[ -f "$RUNNER_TEMP/site/apps.json" ]] && args+=(--source "$RUNNER_TEMP/site/apps.json")
+          openship site "${args[@]}"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ${{ env.OPENSHIP_DIR }}/site-template/package-lock.json
+      - name: 編譯下載頁
+        working-directory: ${{ env.OPENSHIP_DIR }}/site-template
+        env:
+          OPENSHIP_SITE_JSON: ${{ runner.temp }}/site.json
+          OPENSHIP_SITE_URL: ${{ needs.prepare.outputs.site_url }}
+          OPENSHIP_BASE: ${{ needs.prepare.outputs.prefix }}
+        run: |
+          npm ci
+          npm run build
+          rm -rf dist/sample  # 本機預覽用的範例圖示
+          cp -R dist/. "$RUNNER_TEMP/site/"
+          if [[ -d "$RUNNER_TEMP/artifacts/web" ]]; then
+            mkdir -p "$RUNNER_TEMP/site/app"
+            cp -R "$RUNNER_TEMP/artifacts/web/." "$RUNNER_TEMP/site/app/"
+          fi
+          touch "$RUNNER_TEMP/site/.nojekyll"
+          find "$RUNNER_TEMP/site" -maxdepth 2 | sort | head -n 50
+
+      - uses: actions/upload-pages-artifact@v3
+        if: inputs.publish
+        with:
+          path: ${{ runner.temp }}/site
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.publish }}
+        with:
+          name: site-preview
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: 部署下載頁
+    needs: [prepare, publish]
+    if: ${{ !cancelled() && inputs.publish && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ needs.prepare.outputs.site_url }}/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,16 @@
+---
+// 依瀏覽器語言導向中文或英文文件
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content={`0; url=${base}/zh-TW/`} />
+    <title>OpenShip</title>
+    <script is:inline define:vars={{ base }}>
+      if (!/^zh/i.test(navigator.language)) location.replace(`${base}/en/`);
+    </script>
+  </head>
+  <body><a href={`${base}/zh-TW/`}>OpenShip 文件</a> · <a href={`${base}/en/`}>English</a></body>
+</html>

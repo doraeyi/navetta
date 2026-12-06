@@ -1,0 +1,262 @@
+---
+import QRCode from 'qrcode';
+import { loadSiteData } from '../lib/data.js';
+import { t } from '../lib/i18n.js';
+import { shortDate } from '../lib/platform.js';
+
+const data = loadSiteData();
+const s = t(data.language);
+const { app, latest, downloads, repo, history } = data;
+const base = import.meta.env.BASE_URL;
+const pageUrl = new URL(base, Astro.site ?? 'http://localhost:4321').href;
+const docsBase = (process.env.OPENSHIP_DOCS_URL || 'https://doraeyi.github.io/openship').replace(/\/$/, '');
+const docsLang = data.language === 'en' ? 'en' : 'zh-TW';
+const setupGuide = `${docsBase}/${docsLang}/user/install-sidestore/`;
+const qr = await QRCode.toString(pageUrl, { type: 'svg', margin: 1, width: 200 });
+const hasIos = Boolean(downloads.sidestore);
+const hasAndroid = Boolean(downloads.apk);
+const hasWeb = Boolean(downloads.pwa);
+const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
+---
+<!doctype html>
+<html lang={data.language} data-platform="desktop" style={`--tint: ${app.tint_color}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{app.name}</title>
+    <meta name="description" content={app.subtitle ?? app.description} />
+    <link rel="icon" href={icon} />
+    <link rel="apple-touch-icon" href={icon} />
+    <meta property="og:title" content={app.name} />
+    <meta property="og:description" content={app.subtitle ?? app.description} />
+    <meta property="og:image" content={icon} />
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img class="icon" src={icon} alt="" width="96" height="96" />
+        <div>
+          <h1>{app.name}</h1>
+          {app.subtitle && <p class="subtitle">{app.subtitle}</p>}
+          <p class="meta">
+            {s.by}：{app.developer} · {s.version} <strong>v{latest.version}</strong> · {s.released} {shortDate(latest.date)}
+          </p>
+        </div>
+      </header>
+
+      <section class="platforms">
+        {hasAndroid && (
+          <article class="card" data-for="android">
+            <h2>{s.android_title}</h2>
+            <a class="button primary" href={downloads.apk} download>{s.android_button}</a>
+            <p class="help">{s.android_steps}</p>
+          </article>
+        )}
+
+        {hasIos && (
+          <article class="card" data-for="ios">
+            <h2>{s.ios_title}</h2>
+            <div class="buttons">
+              <a class="button primary" href={downloads.sidestore}>{s.ios_sidestore}</a>
+              <a class="button" href={downloads.altstore}>{s.ios_altstore}</a>
+            </div>
+            <p class="help">{s.ios_steps}</p>
+            <p><a href={setupGuide}>{s.ios_setup} →</a></p>
+            {hasWeb && <p><a href={downloads.pwa}>{s.ios_pwa} →</a></p>}
+            <details>
+              <summary>{s.ios_source}</summary>
+              <div class="copy-row">
+                <code id="source-url">{downloads.source}</code>
+                <button type="button" class="button small" data-copy="source-url" data-copied={s.copied}>{s.copy}</button>
+              </div>
+              <p><a href={downloads.ipa}>{s.ios_ipa}</a></p>
+            </details>
+            <div class="expiry" data-left={s.ios_expiry_left} data-today={s.ios_expiry_today} data-over={s.ios_expiry_over}>
+              <h3>{s.ios_expiry_title}</h3>
+              <p class="expiry-status" aria-live="polite"></p>
+              <p class="help">{s.ios_expiry_help}</p>
+              <button type="button" class="button small" id="refreshed-today">{s.ios_expiry_button}</button>
+            </div>
+          </article>
+        )}
+
+        {hasWeb && (
+          <article class="card" data-for="web">
+            <h2>{s.web_title}</h2>
+            <a class="button primary" href={downloads.pwa}>{s.web_button}</a>
+            <p class="help">{s.web_steps}</p>
+          </article>
+        )}
+
+        <article class="card qr" data-for="desktop">
+          <h2>{s.desktop_title}</h2>
+          <div class="qr-code" set:html={qr} />
+          <p class="help">{s.desktop_help}</p>
+        </article>
+      </section>
+
+      <p class="show-all-row"><button type="button" class="link" id="show-all">{s.show_all}</button></p>
+
+      <section class="about">
+        <p class="description">{app.description}</p>
+        {app.screenshots.length > 0 && (
+          <div class="screenshots">
+            {app.screenshots.map((src) => <img src={src} alt="" loading="lazy" />)}
+          </div>
+        )}
+      </section>
+
+      <section class="history">
+        <h2>{s.history}</h2>
+        <ol>
+          {history.map((v) => (
+            <li>
+              <div class="history-head">
+                <strong>v{v.version}</strong>
+                <span>{shortDate(v.date)}</span>
+                {v.release_url && <a href={v.release_url}>{s.release_page}</a>}
+              </div>
+              {v.notes && <pre>{v.notes}</pre>}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <footer>
+        {repo && (
+          <p>
+            <a href={repo.url}>{s.source_code}</a>
+            {repo.commit_url && <> · <a href={repo.commit_url}>{s.commit}（{repo.commit?.slice(0, 7)}）</a></>}
+          </p>
+        )}
+        <p class="help">{s.footer}</p>
+      </footer>
+    </main>
+
+    <script>
+      import { detectPlatform, daysUntilExpiry } from '../lib/platform.js';
+
+      const root = document.documentElement;
+      root.dataset.platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints);
+
+      document.getElementById('show-all')?.addEventListener('click', (e) => {
+        root.dataset.platform = 'all';
+        (e.currentTarget as HTMLElement).hidden = true;
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = document.getElementById(btn.dataset.copy!)?.textContent ?? '';
+          await navigator.clipboard.writeText(text);
+          const old = btn.textContent;
+          btn.textContent = btn.dataset.copied ?? old;
+          setTimeout(() => (btn.textContent = old), 1500);
+        });
+      });
+
+      const KEY = 'openship:last-refresh';
+      const box = document.querySelector<HTMLElement>('.expiry');
+      const status = box?.querySelector<HTMLElement>('.expiry-status');
+      function render() {
+        if (!box || !status) return;
+        const n = daysUntilExpiry(localStorage.getItem(KEY), new Date());
+        if (n === null) status.textContent = '';
+        else if (n < 0) status.textContent = box.dataset.over ?? '';
+        else if (n === 0) status.textContent = box.dataset.today ?? '';
+        else status.textContent = (box.dataset.left ?? '').replace('{n}', String(n));
+        box.classList.toggle('warn', n !== null && n <= 2);
+      }
+      document.getElementById('refreshed-today')?.addEventListener('click', () => {
+        localStorage.setItem(KEY, new Date().toISOString());
+        render();
+      });
+      render();
+    </script>
+
+    <style is:global>
+      :root {
+        --bg: #f7f7f8;
+        --card: #ffffff;
+        --text: #17181c;
+        --muted: #5d6170;
+        --line: #e3e4e8;
+        color-scheme: light dark;
+        font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans TC', 'PingFang TC', sans-serif;
+        line-height: 1.6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111216;
+          --card: #1b1d23;
+          --text: #eceef3;
+          --muted: #a0a4b2;
+          --line: #2c2f38;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); }
+      main { max-width: 880px; margin: 0 auto; padding: 40px 20px 64px; }
+      a { color: var(--tint); }
+      h1, h2, h3 { line-height: 1.25; margin: 0 0 8px; }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.15rem; }
+      h3 { font-size: 1rem; }
+
+      .hero { display: flex; gap: 20px; align-items: center; margin-bottom: 32px; }
+      .icon { border-radius: 22%; box-shadow: 0 2px 10px rgb(0 0 0 / 0.12); flex: none; }
+      .subtitle { margin: 0; font-size: 1.1rem; }
+      .meta { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+      .platforms { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+      .help { color: var(--muted); font-size: 0.92rem; }
+      .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+      .button {
+        display: inline-block; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line);
+        background: var(--card); color: var(--text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+      }
+      .button.primary { background: var(--tint); border-color: var(--tint); color: #fff; }
+      .button.small { padding: 6px 12px; font-size: 0.88rem; }
+      .button:focus-visible, .link:focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; }
+      .link { background: none; border: none; color: var(--tint); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
+
+      .copy-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+      .copy-row code { overflow-wrap: anywhere; font-size: 0.85rem; }
+      details { margin-top: 8px; }
+      summary { cursor: pointer; color: var(--muted); }
+      .expiry { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+      .expiry-status:empty { display: none; }
+      .expiry-status { font-weight: 600; }
+      .expiry.warn .expiry-status { color: #d14343; }
+
+      .qr-code svg { width: 200px; height: 200px; background: #fff; border-radius: 8px; padding: 6px; }
+
+      /* 依平台只顯示相關的卡片；桌機顯示全部加上 QR code */
+      [data-platform='android'] .card:not([data-for='android']):not([data-for='web']),
+      [data-platform='ios'] .card:not([data-for='ios']) { display: none; }
+      [data-platform='all'] .card, [data-platform='desktop'] .card { display: block; }
+      [data-platform='desktop'] .show-all-row, [data-platform='all'] .show-all-row { display: none; }
+      [data-platform='all'] .qr { display: none; }
+      .show-all-row { margin: 12px 0 0; }
+
+      .about { margin-top: 32px; }
+      .description { white-space: pre-line; }
+      .screenshots { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+      .screenshots img { height: 420px; border-radius: 16px; border: 1px solid var(--line); }
+
+      .history { margin-top: 32px; }
+      .history ol { list-style: none; padding: 0; margin: 0; }
+      .history li { border-top: 1px solid var(--line); padding: 12px 0; }
+      .history-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+      .history-head span { color: var(--muted); font-size: 0.9rem; }
+      .history pre { white-space: pre-wrap; font-family: inherit; margin: 6px 0 0; color: var(--muted); }
+
+      footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 0.92rem; }
+
+      @media (max-width: 560px) {
+        .hero { flex-direction: column; align-items: flex-start; }
+        h1 { font-size: 1.6rem; }
+      }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+# 推 v 開頭的 tag 就發布：Android APK、iOS（SideStore）、PWA 與下載頁。
+#   git tag v1.0.0
+#   git push origin v1.0.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write   # 建立 GitHub Release
+  pages: write      # 部署下載頁
+  id-token: write   # GitHub Pages 部署需要
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    uses: doraeyi/openship/.github/workflows/release.yml@v0
+    with:
+      openship-ref: v0
+    secrets: inherit

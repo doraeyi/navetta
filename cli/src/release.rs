@@ -1,0 +1,196 @@
+//! 發布流程用的指令：version、source、site。主要給 workflow 呼叫，本機也能跑來預覽。
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail};
+use clap::Args;
+use openship_core::site::{SiteInput, build_site};
+use openship_core::source::{Release, SiteUrls, Source, asset_name, build_source, parse_source};
+use openship_core::version::{Version, sync_project};
+
+use crate::{github_output, load_config};
+
+#[derive(Args)]
+pub struct VersionArgs {
+    /// git tag，例如 v1.2.3；預設讀 GITHUB_REF_NAME
+    #[arg(long, env = "GITHUB_REF_NAME")]
+    tag: String,
+    /// 指定 build number，預設由版本號算出
+    #[arg(long)]
+    build: Option<u64>,
+    /// 把版本寫進 Flutter 專案（pubspec、Info.plist、build.gradle）
+    #[arg(long)]
+    sync: bool,
+}
+
+pub fn version(config: Option<&PathBuf>, a: VersionArgs) -> Result<()> {
+    let v = Version::parse_tag(&a.tag)?;
+    let build = match a.build {
+        Some(b) => b,
+        None => v.default_build_number()?,
+    };
+    let name = v.name();
+    if a.sync {
+        let (cfg, root) = load_config(config)?;
+        let dir = root.join(&cfg.flutter.project_dir);
+        let changed = sync_project(&dir, &name, build)?;
+        for f in &changed {
+            eprintln!("已更新 {}", f.display());
+        }
+    }
+    println!("{name}+{build}");
+    github_output(&[
+        ("version", name),
+        ("build", build.to_string()),
+        ("prerelease", v.pre.is_some().to_string()),
+    ])
+}
+
+#[derive(Args)]
+pub struct SourceArgs {
+    #[arg(long)]
+    version: String,
+    #[arg(long)]
+    build: u64,
+    /// IPA 的下載網址（GitHub Release 資產）
+    #[arg(long)]
+    ipa_url: String,
+    /// 本機的 IPA 檔，用來算檔案大小
+    #[arg(long)]
+    ipa: PathBuf,
+    /// 下載頁網址，例如 https://user.github.io/repo
+    #[arg(long)]
+    site_url: String,
+    /// 上一版的 apps.json；檔案不存在就當作第一次發布
+    #[arg(long)]
+    previous: Option<PathBuf>,
+    /// 更新說明的檔案（Markdown 純文字）
+    #[arg(long)]
+    notes_file: Option<PathBuf>,
+    /// 發布時間（ISO 8601），預設現在
+    #[arg(long)]
+    date: Option<String>,
+    /// 最多保留幾個歷史版本
+    #[arg(long, default_value_t = 30)]
+    keep: usize,
+    #[arg(long, short, default_value = "apps.json")]
+    out: PathBuf,
+}
+
+pub fn read_previous(path: Option<&Path>) -> Result<Option<Source>> {
+    let Some(p) = path else { return Ok(None) };
+    if !p.is_file() {
+        eprintln!("沒有舊的 apps.json（{}），當作第一次發布", p.display());
+        return Ok(None);
+    }
+    let text = std::fs::read_to_string(p)?;
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(parse_source(&text)?))
+}
+
+fn read_notes(path: Option<&Path>) -> Result<Option<String>> {
+    path.map(|p| std::fs::read_to_string(p).with_context(|| format!("讀不到 {}", p.display())))
+        .transpose()
+        .map(|n| n.map(|s| s.trim().to_string()))
+}
+
+fn now() -> String {
+    chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string()
+}
+
+pub fn source(config: Option<&PathBuf>, a: SourceArgs) -> Result<()> {
+    let (cfg, _) = load_config(config)?;
+    let size = std::fs::metadata(&a.ipa)
+        .with_context(|| format!("讀不到 IPA：{}", a.ipa.display()))?
+        .len();
+    if size == 0 {
+        bail!("IPA 是空檔案：{}", a.ipa.display());
+    }
+    let release = Release {
+        version: a.version,
+        build: a.build,
+        date: a.date.unwrap_or_else(now),
+        notes: read_notes(a.notes_file.as_deref())?,
+        ipa_url: a.ipa_url,
+        ipa_size: size,
+    };
+    let urls = SiteUrls::new(&a.site_url, None);
+    let previous = read_previous(a.previous.as_deref())?;
+    let src = build_source(&cfg, &urls, &release, previous, a.keep)?;
+    write_json(&a.out, &src)?;
+    println!(
+        "已產生 {}（{} 個歷史版本）",
+        a.out.display(),
+        src.apps[0].versions.len()
+    );
+    Ok(())
+}
+
+#[derive(Args)]
+pub struct SiteArgs {
+    #[arg(long)]
+    version: String,
+    #[arg(long)]
+    site_url: String,
+    /// GitHub repo 網址，例如 https://github.com/user/repo
+    #[arg(long)]
+    repo_url: Option<String>,
+    #[arg(long)]
+    commit: Option<String>,
+    #[arg(long)]
+    apk_url: Option<String>,
+    #[arg(long)]
+    ipa_url: Option<String>,
+    /// 這次產生的 apps.json，用來列出歷史版本
+    #[arg(long)]
+    source: Option<PathBuf>,
+    #[arg(long)]
+    notes_file: Option<PathBuf>,
+    #[arg(long)]
+    date: Option<String>,
+    /// 把圖示與截圖複製到這個資料夾（下載頁的 assets/）
+    #[arg(long)]
+    assets_out: Option<PathBuf>,
+    #[arg(long, short, default_value = "site.json")]
+    out: PathBuf,
+}
+
+pub fn site(config: Option<&PathBuf>, a: SiteArgs) -> Result<()> {
+    let (cfg, root) = load_config(config)?;
+    let urls = SiteUrls::new(&a.site_url, a.repo_url.as_deref());
+    let source = read_previous(a.source.as_deref())?;
+    let date = a.date.unwrap_or_else(now);
+    let input = SiteInput {
+        version: a.version,
+        date: date.clone(),
+        notes: read_notes(a.notes_file.as_deref())?,
+        apk_url: a.apk_url,
+        ipa_url: a.ipa_url,
+        commit: a.commit,
+        generated_at: date,
+    };
+    let data = build_site(&cfg, &urls, &input, source.as_ref());
+    write_json(&a.out, &data)?;
+
+    if let Some(dir) = a.assets_out {
+        std::fs::create_dir_all(&dir)?;
+        for rel in std::iter::once(&cfg.app.icon).chain(cfg.app.screenshots.iter()) {
+            let from = root.join(rel);
+            let to = dir.join(asset_name(rel));
+            std::fs::copy(&from, &to).with_context(|| format!("複製 {} 失敗", from.display()))?;
+        }
+    }
+    println!("已產生 {}", a.out.display());
+    Ok(())
+}
+
+fn write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<()> {
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir)?;
+    }
+    let mut text = serde_json::to_string_pretty(value)?;
+    text.push('\n');
+    std::fs::write(path, text).with_context(|| format!("寫不進 {}", path.display()))
+}

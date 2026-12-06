@@ -1,0 +1,25 @@
+[package]
+name = "openship-installer"
+description = "OpenShip 安裝精靈：協助 iPhone 用戶第一次安裝 SideStore"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "openship_installer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+openship-core = { version = "0.1.0", path = "../../crates/openship-core" }
+qrcode = "0.15.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+
+[dev-dependencies]
+tempfile = "3.27.0"

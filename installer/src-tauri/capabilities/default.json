@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "安裝精靈只需要呼叫自己的指令；開網址與開資料夾都在 Rust 端用白名單處理",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

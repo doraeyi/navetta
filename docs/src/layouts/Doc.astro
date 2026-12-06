@@ -1,0 +1,87 @@
+---
+// 文件頁共用版面：左邊目錄、右邊內容，中英文各一套目錄。
+const { frontmatter } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname;
+const lang = path.includes('/en/') ? 'en' : 'zh-TW';
+
+const nav = {
+  'zh-TW': [
+    ['開始', [['', '首頁'], ['dev/getting-started/', '開發者：第一次發布'], ['dev/android-signing/', 'Android 簽名'], ['dev/configuration/', 'openship.yaml 設定'], ['dev/local-ios/', 'Windows 本機開發（實驗性）']]],
+    ['iPhone 用戶', [['user/install-sidestore/', '安裝 SideStore'], ['user/auto-refresh/', '自動重簽'], ['user/troubleshooting/', '常見問題']]],
+    ['Android 用戶', [['user/android/', '安裝 APK']]],
+  ],
+  en: [
+    ['Start', [['', 'Home'], ['dev/getting-started/', 'Developers: first release'], ['dev/android-signing/', 'Android signing'], ['dev/configuration/', 'openship.yaml'], ['dev/local-ios/', 'Local iOS builds on Windows (experimental)']]],
+    ['iPhone users', [['user/install-sidestore/', 'Install SideStore'], ['user/auto-refresh/', 'Automatic refresh'], ['user/troubleshooting/', 'Troubleshooting']]],
+    ['Android users', [['user/android/', 'Install the APK']]],
+  ],
+};
+const other = lang === 'en' ? path.replace('/en/', '/zh-TW/') : path.replace('/zh-TW/', '/en/');
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{frontmatter.title} · OpenShip</title>
+    <meta name="description" content={frontmatter.description ?? frontmatter.title} />
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href={`${base}/${lang}/`}>OpenShip</a>
+      {nav[lang].map(([group, items]) => (
+        <nav>
+          <h2>{group}</h2>
+          <ul>
+            {items.map(([href, label]) => {
+              const full = `${base}/${lang}/${href}`;
+              return <li><a href={full} aria-current={path === full || path === full.replace(/\/$/, '') ? 'page' : undefined}>{label}</a></li>;
+            })}
+          </ul>
+        </nav>
+      ))}
+      <p class="lang"><a href={other}>{lang === 'en' ? '繁體中文' : 'English'}</a></p>
+    </aside>
+    <main>
+      <article>
+        <h1>{frontmatter.title}</h1>
+        <slot />
+      </article>
+    </main>
+    <style is:global>
+      :root {
+        --tint: #3b82f6; --bg: #ffffff; --text: #17181c; --muted: #5d6170; --line: #e3e4e8; --code: #f3f4f6;
+        color-scheme: light dark;
+        font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans TC', 'PingFang TC', sans-serif;
+        line-height: 1.75;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #111216; --text: #eceef3; --muted: #a0a4b2; --line: #2c2f38; --code: #1b1d23; }
+      }
+      body { margin: 0; display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; background: var(--bg); color: var(--text); }
+      aside { border-right: 1px solid var(--line); padding: 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+      .brand { font-weight: 700; font-size: 1.2rem; color: var(--tint); text-decoration: none; }
+      aside h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 20px 0 4px; }
+      aside ul { list-style: none; padding: 0; margin: 0; }
+      aside li a { display: block; padding: 3px 0; color: var(--text); text-decoration: none; }
+      aside li a[aria-current='page'] { color: var(--tint); font-weight: 600; }
+      .lang { margin-top: 24px; }
+      main { padding: 40px 48px; max-width: 860px; }
+      a { color: var(--tint); }
+      h1 { font-size: 2rem; line-height: 1.3; margin-top: 0; }
+      h2 { margin-top: 2em; }
+      code { background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.92em; }
+      pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; }
+      pre code { background: none; padding: 0; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+      blockquote { margin: 1em 0; padding: 4px 16px; border-left: 4px solid var(--tint); color: var(--muted); }
+      @media (max-width: 760px) {
+        body { grid-template-columns: 1fr; }
+        aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+        main { padding: 24px 20px; }
+      }
+    </style>
+  </body>
+</html>
