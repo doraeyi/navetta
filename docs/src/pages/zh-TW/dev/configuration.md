@@ -31,6 +31,9 @@ site:
 
 flutter:
   project_dir: .                  # Flutter 專案在 repo 裡的位置
+
+android:
+  split_per_abi: false            # true：依 CPU 架構分開打包 APK
 ```
 
 ## 注意事項
@@ -38,6 +41,7 @@ flutter:
 - **bundle id 與原生專案一致**：`openship validate` 會比對 `ios/Runner.xcodeproj` 與 `android/app/build.gradle(.kts)`。
 - **Android 套件名稱**：每段要以英文字母開頭，只能有英數與底線。iOS 的 bundle id 可以有 `-`，Android 不行，這時請另外填 `android_package`。
 - **source.identifier 發布後不要改**：SideStore 用它辨識來源，改了用戶要重新加入。CLI 偵測到改動會拒絕產生 `apps.json`。
+- **依架構分開打包 APK**：`android.split_per_abi: true` 時，每種 CPU 架構（arm64-v8a、armeabi-v7a、x86_64）各出一個 APK，每個大約是單一 APK 的三分之一，app 用到原生程式庫（例如 ML Kit）時差別特別大。下載頁的主要按鈕給 arm64-v8a，其他架構列在「其他架構」裡。三個 APK 的 versionCode 相同，用戶從任一個升級都可以。
 - 圖示與截圖會複製到下載頁的 `assets/`，路徑中的 `/` 會換成 `-`，避免不同資料夾的同名檔案互相覆蓋。
 
 ## workflow 參數

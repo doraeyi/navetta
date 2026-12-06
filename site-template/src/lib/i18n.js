@@ -9,6 +9,13 @@ export const strings = {
     android_button: '下載 APK',
     android_steps:
       '下載後點開檔案安裝。第一次安裝時，Android 會詢問是否允許這個瀏覽器「安裝不明應用程式」，請按允許。若出現「未經驗證的開發者」提示，可依畫面上的進階步驟繼續安裝。',
+    android_other: '其他架構',
+    android_other_help: '上面的按鈕適用於大多數手機。安裝時出現「無法安裝」或「與裝置不相容」，再從這裡選。',
+    android_abi: {
+      'arm64-v8a': '大多數手機（64 位元）',
+      'armeabi-v7a': '較舊的 32 位元手機',
+      x86_64: '模擬器、Chromebook',
+    },
     ios_title: 'iPhone／iPad',
     ios_sidestore: '加入 SideStore',
     ios_altstore: '加入 AltStore',
@@ -46,6 +53,13 @@ export const strings = {
     android_button: 'Download APK',
     android_steps:
       'Open the file after downloading. The first time, Android asks whether this browser may install unknown apps; allow it. If you see an "unverified developer" notice, follow the advanced steps on screen.',
+    android_other: 'Other architectures',
+    android_other_help: 'The button above works on most phones. If Android says the app cannot be installed or is incompatible, pick one here.',
+    android_abi: {
+      'arm64-v8a': 'Most phones (64-bit)',
+      'armeabi-v7a': 'Older 32-bit phones',
+      x86_64: 'Emulators, Chromebooks',
+    },
     ios_title: 'iPhone / iPad',
     ios_sidestore: 'Add to SideStore',
     ios_altstore: 'Add to AltStore',

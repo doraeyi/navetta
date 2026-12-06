@@ -40,6 +40,8 @@ pub struct Config {
     pub site: SiteInfo,
     #[serde(default)]
     pub flutter: FlutterInfo,
+    #[serde(default)]
+    pub android: AndroidInfo,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -89,6 +91,15 @@ impl Default for SiteInfo {
             language: default_language(),
         }
     }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AndroidInfo {
+    /// 依 CPU 架構分開打包 APK（arm64-v8a、armeabi-v7a、x86_64）。
+    /// 每個檔案只含一種架構的原生程式庫，大小約是單一 APK 的三分之一。
+    #[serde(default)]
+    pub split_per_abi: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -335,6 +346,10 @@ site:
 flutter:
   # Flutter 專案在 repo 裡的位置
   project_dir: .
+
+android:
+  # true：依 CPU 架構分開打包 APK，每個檔案小很多；下載頁預設給 arm64-v8a，其他架構列在下方
+  split_per_abi: false
 "##;
 
 #[cfg(test)]

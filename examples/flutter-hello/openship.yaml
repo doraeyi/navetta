@@ -17,3 +17,7 @@ platforms: [android, ios, web]
 
 site:
   language: zh-TW
+
+android:
+  # 範例 app 開啟分架構打包，讓 CI 每次都實際跑過這條路徑
+  split_per_abi: true

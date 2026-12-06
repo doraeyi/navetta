@@ -30,6 +30,9 @@ site:
 
 flutter:
   project_dir: .
+
+android:
+  split_per_abi: false            # true: one APK per CPU architecture
 ```
 
 ## Notes
@@ -37,6 +40,7 @@ flutter:
 - **Bundle ids must match the native projects.** `openship validate` compares them with `ios/Runner.xcodeproj` and `android/app/build.gradle(.kts)`.
 - **Android package names** may only contain letters, digits and underscores, with each segment starting with a letter. If your iOS bundle id contains `-`, set `android_package`.
 - **Never change `source.identifier` after publishing.** The CLI refuses to generate `apps.json` if it changes.
+- **One APK per architecture.** With `android.split_per_abi: true` you get one APK for each CPU architecture (arm64-v8a, armeabi-v7a, x86_64), each about a third of the single APK, which matters most for apps with native libraries such as ML Kit. The main download button uses arm64-v8a and the others are listed under "Other architectures". All three share one versionCode, so users can update from any of them.
 
 ## Workflow inputs
 

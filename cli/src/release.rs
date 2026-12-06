@@ -141,6 +141,9 @@ pub struct SiteArgs {
     commit: Option<String>,
     #[arg(long)]
     apk_url: Option<String>,
+    /// 依架構分開打包的 APK，格式 ABI=網址，可重複，例如 --apk-variant arm64-v8a=https://…
+    #[arg(long = "apk-variant", value_name = "ABI=URL")]
+    apk_variants: Vec<String>,
     #[arg(long)]
     ipa_url: Option<String>,
     /// 這次產生的 apps.json，用來列出歷史版本
@@ -167,6 +170,11 @@ pub fn site(config: Option<&PathBuf>, a: SiteArgs) -> Result<()> {
         date: date.clone(),
         notes: read_notes(a.notes_file.as_deref())?,
         apk_url: a.apk_url,
+        apk_variants: a
+            .apk_variants
+            .iter()
+            .map(|v| parse_apk_variant(v))
+            .collect::<Result<_>>()?,
         ipa_url: a.ipa_url,
         commit: a.commit,
         generated_at: date,
@@ -186,6 +194,16 @@ pub fn site(config: Option<&PathBuf>, a: SiteArgs) -> Result<()> {
     Ok(())
 }
 
+/// `arm64-v8a=https://…` → (ABI, 網址)
+fn parse_apk_variant(s: &str) -> Result<(String, String)> {
+    match s.split_once('=') {
+        Some((abi, url)) if !abi.trim().is_empty() && !url.trim().is_empty() => {
+            Ok((abi.trim().to_string(), url.trim().to_string()))
+        }
+        _ => bail!("--apk-variant 要寫成 ABI=網址，例如 arm64-v8a=https://…，收到「{s}」"),
+    }
+}
+
 fn write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<()> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir)?;
@@ -193,4 +211,19 @@ fn write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<()> {
     let mut text = serde_json::to_string_pretty(value)?;
     text.push('\n');
     std::fs::write(path, text).with_context(|| format!("寫不進 {}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_apk_variant;
+
+    #[test]
+    fn apk_variant_args() {
+        assert_eq!(
+            parse_apk_variant("arm64-v8a=https://x/a.apk?x=1").unwrap(),
+            ("arm64-v8a".into(), "https://x/a.apk?x=1".into())
+        );
+        assert!(parse_apk_variant("arm64-v8a").is_err());
+        assert!(parse_apk_variant("=https://x").is_err());
+    }
 }

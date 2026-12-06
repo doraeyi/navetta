@@ -76,6 +76,7 @@ jobs:
       platforms: ${{ steps.validate.outputs.platforms }}
       project_dir: ${{ steps.validate.outputs.project_dir }}
       slug: ${{ steps.validate.outputs.slug }}
+      android_split: ${{ steps.validate.outputs.android_split }}
       site_url: ${{ steps.paths.outputs.site_url }}
       prefix: ${{ steps.paths.outputs.prefix }}
     steps:
@@ -149,7 +150,13 @@ jobs:
         run: openship version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
       - name: flutter build apk
         working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
-        run: flutter build apk --release
+        run: |
+          # openship.yaml 的 android.split_per_abi: true 時，每種 CPU 架構各打包一個 APK
+          if [[ "${{ needs.prepare.outputs.android_split }}" == "true" ]]; then
+            flutter build apk --release --split-per-abi
+          else
+            flutter build apk --release
+          fi
       - name: 簽名並改檔名
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -157,10 +164,23 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          apk="$RUNNER_TEMP/out/${{ needs.prepare.outputs.slug }}-${{ needs.prepare.outputs.version }}.apk"
-          cp "${{ needs.prepare.outputs.project_dir }}/build/app/outputs/flutter-apk/app-release.apk" "$apk"
-          bash "$OPENSHIP_DIR/scripts/sign-apk.sh" "$apk"
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out"
+          name="${{ needs.prepare.outputs.slug }}-${{ needs.prepare.outputs.version }}"
+          src="${{ needs.prepare.outputs.project_dir }}/build/app/outputs/flutter-apk"
+          if [[ "${{ needs.prepare.outputs.android_split }}" == "true" ]]; then
+            # app-arm64-v8a-release.apk → <slug>-<版本>-arm64-v8a.apk
+            for f in "$src"/app-*-release.apk; do
+              abi=$(basename "$f" -release.apk)
+              cp "$f" "$out/$name-${abi#app-}.apk"
+            done
+          else
+            cp "$src/app-release.apk" "$out/$name.apk"
+          fi
+          for apk in "$out"/*.apk; do
+            bash "$OPENSHIP_DIR/scripts/sign-apk.sh" "$apk"
+          done
+          ls -l "$out"
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -281,20 +301,32 @@ jobs:
         id: files
         run: |
           dir="$RUNNER_TEMP/artifacts"
-          apk=$(ls "$dir"/android/*.apk 2>/dev/null | head -n 1 || true)
           ipa=$(ls "$dir"/ios/*.ipa 2>/dev/null | head -n 1 || true)
-          echo "apk=$apk" >> "$GITHUB_OUTPUT"
           echo "ipa=$ipa" >> "$GITHUB_OUTPUT"
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
-          [[ -n "$apk" ]] && echo "apk_url=$base/$(basename "$apk")" >> "$GITHUB_OUTPUT"
           [[ -n "$ipa" ]] && echo "ipa_url=$base/$(basename "$ipa")" >> "$GITHUB_OUTPUT"
-          true
+          # APK 可能有一個或多個（依架構分開打包），清單寫到檔案給後面的步驟用
+          ls "$dir"/android/*.apk 2>/dev/null > "$RUNNER_TEMP/apks.txt" || true
+          # 下載頁參數：單一 APK 用 --apk-url，分架構時每個都用 --apk-variant ABI=網址
+          name="${{ needs.prepare.outputs.slug }}-$VERSION"
+          : > "$RUNNER_TEMP/apk-args.txt"
+          while IFS= read -r apk; do
+            file=$(basename "$apk")
+            if [[ "$file" == "$name.apk" ]]; then
+              printf '%s
+' --apk-url "$base/$file" >> "$RUNNER_TEMP/apk-args.txt"
+            else
+              abi=${file#"$name-"}
+              printf '%s
+' --apk-variant "${abi%.apk}=$base/$file" >> "$RUNNER_TEMP/apk-args.txt"
+            fi
+          done < "$RUNNER_TEMP/apks.txt"
+          cat "$RUNNER_TEMP/apk-args.txt"
 
       - name: 建立 GitHub Release
         if: inputs.publish
         run: |
-          assets=()
-          [[ -n "${{ steps.files.outputs.apk }}" ]] && assets+=("${{ steps.files.outputs.apk }}")
+          mapfile -t assets < "$RUNNER_TEMP/apks.txt"
           [[ -n "${{ steps.files.outputs.ipa }}" ]] && assets+=("${{ steps.files.outputs.ipa }}")
           flags=(--generate-notes --title "$TAG")
           [[ "${{ needs.prepare.outputs.prerelease }}" == "true" ]] && flags+=(--prerelease)
@@ -332,7 +364,8 @@ jobs:
                 --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --commit "$GITHUB_SHA"
                 --notes-file "$RUNNER_TEMP/notes.md"
                 --assets-out "$RUNNER_TEMP/site/assets" --out "$RUNNER_TEMP/site.json")
-          [[ -n "${{ steps.files.outputs.apk_url }}" ]] && args+=(--apk-url "${{ steps.files.outputs.apk_url }}")
+          mapfile -t apk_args < "$RUNNER_TEMP/apk-args.txt"
+          args+=("${apk_args[@]}")
           [[ -n "${{ steps.files.outputs.ipa_url }}" ]] && args+=(--ipa-url "${{ steps.files.outputs.ipa_url }}")
           [[ -f "$RUNNER_TEMP/site/apps.json" ]] && args+=(--source "$RUNNER_TEMP/site/apps.json")
           openship site "${args[@]}"

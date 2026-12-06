@@ -41,12 +41,32 @@ pub struct SiteVersion {
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
 pub struct Downloads {
+    /// 主要的 APK：沒分架構時是唯一那個，分架構時是 arm64-v8a（現在絕大多數手機）。
     pub apk: Option<String>,
+    /// 依架構分開打包時的每一個 APK，常用的排前面。沒分架構時是空的。
+    pub apk_variants: Vec<ApkVariant>,
     pub ipa: Option<String>,
     pub pwa: Option<String>,
     pub source: Option<String>,
     pub sidestore: Option<String>,
     pub altstore: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ApkVariant {
+    /// Android ABI 名稱，例如 `arm64-v8a`。
+    pub abi: String,
+    pub url: String,
+}
+
+/// 下載頁上架構的排列順序：先給絕大多數手機用的 arm64，再來是舊手機、模擬器。
+const ABI_ORDER: [&str; 3] = ["arm64-v8a", "armeabi-v7a", "x86_64"];
+
+fn abi_rank(abi: &str) -> usize {
+    ABI_ORDER
+        .iter()
+        .position(|a| *a == abi)
+        .unwrap_or(ABI_ORDER.len())
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -62,6 +82,8 @@ pub struct SiteInput {
     pub date: String,
     pub notes: Option<String>,
     pub apk_url: Option<String>,
+    /// 依架構分開打包的 APK：（ABI, 網址）。
+    pub apk_variants: Vec<(String, String)>,
     pub ipa_url: Option<String>,
     pub commit: Option<String>,
     pub generated_at: String,
@@ -90,7 +112,24 @@ pub fn build_site(
 
     let mut downloads = Downloads::default();
     if cfg.has(Platform::Android) {
-        downloads.apk = input.apk_url.clone();
+        let mut variants: Vec<ApkVariant> = input
+            .apk_variants
+            .iter()
+            .map(|(abi, url)| ApkVariant {
+                abi: abi.clone(),
+                url: url.clone(),
+            })
+            .collect();
+        variants.sort_by(|a, b| {
+            abi_rank(&a.abi)
+                .cmp(&abi_rank(&b.abi))
+                .then(a.abi.cmp(&b.abi))
+        });
+        downloads.apk = input
+            .apk_url
+            .clone()
+            .or_else(|| variants.first().map(|v| v.url.clone()));
+        downloads.apk_variants = variants;
     }
     if cfg.has(Platform::Ios) && input.ipa_url.is_some() {
         let src = urls.source_json();
@@ -173,6 +212,7 @@ mod tests {
             date: "2026-12-06T00:00:00Z".into(),
             notes: Some("更新".into()),
             apk_url: Some("https://x/app.apk".into()),
+            apk_variants: vec![],
             ipa_url: Some("https://x/app.ipa".into()),
             commit: Some("abc123".into()),
             generated_at: "now".into(),
@@ -241,5 +281,40 @@ mod tests {
         );
         assert!(d.repo.is_none());
         assert!(d.latest.release_url.is_none());
+    }
+
+    #[test]
+    fn split_apks_default_to_arm64() {
+        let urls = SiteUrls::new("https://u.github.io/r", None);
+        let mut i = input("1.0.0");
+        i.apk_url = None;
+        i.apk_variants = ["x86_64", "armeabi-v7a", "arm64-v8a"]
+            .iter()
+            .map(|abi| (abi.to_string(), format!("https://x/app-{abi}.apk")))
+            .collect();
+        let d = build_site(&cfg("[android]"), &urls, &i, None);
+        assert_eq!(
+            d.downloads.apk.as_deref(),
+            Some("https://x/app-arm64-v8a.apk")
+        );
+        let abis: Vec<_> = d
+            .downloads
+            .apk_variants
+            .iter()
+            .map(|v| v.abi.as_str())
+            .collect();
+        assert_eq!(abis, ["arm64-v8a", "armeabi-v7a", "x86_64"]);
+
+        // 沒有 Android 平台時不列 APK
+        let d = build_site(&cfg("[ios]"), &urls, &i, None);
+        assert!(d.downloads.apk.is_none() && d.downloads.apk_variants.is_empty());
+    }
+
+    #[test]
+    fn single_apk_has_no_variants() {
+        let urls = SiteUrls::new("https://u.github.io/r", None);
+        let d = build_site(&cfg("[android]"), &urls, &input("1.0.0"), None);
+        assert_eq!(d.downloads.apk.as_deref(), Some("https://x/app.apk"));
+        assert!(d.downloads.apk_variants.is_empty());
     }
 }

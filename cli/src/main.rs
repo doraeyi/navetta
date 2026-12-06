@@ -111,6 +111,7 @@ fn run(cli: Cli) -> Result<()> {
                     ("project_dir", cfg.flutter.project_dir.clone()),
                     ("slug", cfg.slug()),
                     ("app_name", cfg.app.name.clone()),
+                    ("android_split", cfg.android.split_per_abi.to_string()),
                 ])
             } else {
                 for p in &problems {
