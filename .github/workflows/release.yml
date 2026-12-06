@@ -313,12 +313,10 @@ jobs:
           while IFS= read -r apk; do
             file=$(basename "$apk")
             if [[ "$file" == "$name.apk" ]]; then
-              printf '%s
-' --apk-url "$base/$file" >> "$RUNNER_TEMP/apk-args.txt"
+              printf '%s\n' --apk-url "$base/$file" >> "$RUNNER_TEMP/apk-args.txt"
             else
               abi=${file#"$name-"}
-              printf '%s
-' --apk-variant "${abi%.apk}=$base/$file" >> "$RUNNER_TEMP/apk-args.txt"
+              printf '%s\n' --apk-variant "${abi%.apk}=$base/$file" >> "$RUNNER_TEMP/apk-args.txt"
             fi
           done < "$RUNNER_TEMP/apks.txt"
           cat "$RUNNER_TEMP/apk-args.txt"
