@@ -56,7 +56,7 @@ OpenShip 讓你在 Windows 上用一份 Flutter 程式碼，推一個 Git tag，
 
 - Windows（macOS、Linux 也可以），裝好 [Flutter](https://docs.flutter.dev/get-started/install) 與 Git
 - **公開**的 GitHub repo：公開 repo 才能免費使用 macOS runner 編譯 iOS
-- repo 的 **Settings → Pages → Source** 設為 **GitHub Actions**
+- repo 的 **Settings → Pages → Source** 設為 **GitHub Actions**，並在 **Settings → Environments → github-pages** 允許 `v*` tag 部署（GitHub 預設只允許預設分支，詳見[第一次發布](https://doraeyi.github.io/openship/zh-TW/dev/getting-started/)）
 
 ### 1. 加入 workflow
 

@@ -43,7 +43,14 @@ It checks the format, that the icon exists, and that the bundle ids match the na
 
 ## 3. Enable GitHub Pages
 
-**Settings → Pages → Build and deployment → Source: GitHub Actions**.
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. **Settings → Environments → github-pages → Deployment branches and tags**: click **Add deployment branch or tag rule**, choose **Tag**, and enter `v*`.
+
+By default GitHub only lets the default branch (main or master) deploy to Pages. OpenShip deploys when you push a tag, so without step 2 the final "deploy download page" job fails because the tag is not allowed to deploy to `github-pages`. With the GitHub CLI:
+
+```bash
+gh api -X POST repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
+```
 
 ## 4. Android signing (recommended)
 

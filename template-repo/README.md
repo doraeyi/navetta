@@ -12,7 +12,7 @@
    ```
 
    再把 `openship.yaml` 改成相同的 id。`openship validate` 會檢查兩邊是否一致。
-3. **開啟 GitHub Pages**：repo 的 Settings → Pages → Source 選 **GitHub Actions**。
+3. **開啟 GitHub Pages**：repo 的 Settings → Pages → Source 選 **GitHub Actions**。接著到 Settings → Environments → github-pages，在 Deployment branches and tags 新增一條 **Tag** 規則 `v*`。GitHub 預設只讓 main 部署，少了這條規則，推 tag 時下載頁會部署失敗。
 4. **（建議）設定 Android 簽名**：到 Settings → Secrets and variables → Actions 新增：
 
    | Secret | 內容 |

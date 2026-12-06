@@ -45,7 +45,14 @@ openship validate
 
 ## 3. 開啟 GitHub Pages
 
-repo 的 **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。
+1. repo 的 **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。
+2. 到 **Settings → Environments → github-pages → Deployment branches and tags**，按 **Add deployment branch or tag rule**，類型選 **Tag**，填 `v*`。
+
+GitHub 預設只允許預設分支（main 或 master）部署 Pages。OpenShip 是在推 tag 時部署，少了第 2 步，最後的「部署下載頁」會失敗，訊息是 tag 不允許部署到 `github-pages`。也可以用 GitHub CLI 一次設定：
+
+```bash
+gh api -X POST repos/<帳號>/<repo>/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
+```
 
 ## 4. 設定 Android 簽名（建議）
 
