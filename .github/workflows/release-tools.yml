@@ -19,7 +19,8 @@ jobs:
         include:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, ext: tar.gz }
           - { os: macos-latest, target: aarch64-apple-darwin, ext: tar.gz }
-          - { os: macos-13, target: x86_64-apple-darwin, ext: tar.gz }
+          # GitHub 已停用 Intel Mac 機器（macos-13），改在 Apple Silicon 上交叉編譯 Intel 版
+          - { os: macos-latest, target: x86_64-apple-darwin, ext: tar.gz }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, ext: zip }
     steps:
       - uses: actions/checkout@v4
