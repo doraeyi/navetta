@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # 範例 app 固定 Flutter 版本，避免新版 stable 一出來 CI 就因 Gradle／AGP 門檻變動而壞掉；
+  # 升級時把這裡跟 examples/flutter-hello 的 Gradle 設定一起改
+  EXAMPLE_FLUTTER: 3.50.2
+
 jobs:
   rust:
     name: Rust 測試
@@ -68,6 +73,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.EXAMPLE_FLUTTER }}
           cache: true
       - run: flutter pub get
       # 新版 Flutter 的棄用提示（info）不讓 CI 失敗，warning 與 error 仍會
@@ -81,4 +87,5 @@ jobs:
       openship-repo: ${{ github.repository }}
       openship-ref: ${{ github.event.pull_request.head.sha || github.sha }}
       app-dir: examples/flutter-hello
+      flutter-version: 3.50.2
       publish: false

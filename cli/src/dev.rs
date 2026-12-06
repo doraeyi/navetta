@@ -136,7 +136,9 @@ pub fn plan(tool: Tool, dir: &Path, o: &Options, windows: bool) -> Result<Plan> 
             if windows {
                 // 已經是 `D:\...` 這種絕對路徑就直接轉；相對路徑才補上目前目錄
                 let wsl_dir = to_wsl_path(dir).or_else(|| {
-                    std::path::absolute(dir).ok().and_then(|abs| to_wsl_path(&abs))
+                    std::path::absolute(dir)
+                        .ok()
+                        .and_then(|abs| to_wsl_path(&abs))
                 });
                 let Some(wsl_dir) = wsl_dir else {
                     bail!("無法把 {} 轉成 WSL 路徑", dir.display());
