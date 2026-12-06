@@ -11,8 +11,22 @@ permissions:
   contents: write
 
 jobs:
+  check-version:
+    name: 檢查 tag 與版本號一致
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # CLI 與安裝精靈的版本號都來自 Cargo.toml，tag 對不上就停下，免得 v0.1.1 裡裝的是 0.1.0
+      - run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::tag 是 $GITHUB_REF_NAME，Cargo.toml 的版本卻是 $version，先改版本號再打 tag"
+            exit 1
+          fi
+
   cli:
     name: CLI ${{ matrix.target }}
+    needs: check-version
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -45,6 +59,7 @@ jobs:
 
   installer:
     name: Windows 安裝精靈
+    needs: check-version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,8 +91,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -R dist
-          gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --title "OpenShip $GITHUB_REF_NAME"
+          # 安裝精靈的檔案下載下來會帶著 msi/、nsis/ 子資料夾，只上傳檔案本身
+          mapfile -t files < <(find dist -type f)
+          printf '%s\n' "${files[@]}"
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --generate-notes --title "OpenShip $GITHUB_REF_NAME"
       - name: 更新主版本 tag（例如 v0）
         run: |
           major="${GITHUB_REF_NAME%%.*}"
