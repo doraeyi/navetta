@@ -9,7 +9,7 @@ You need a Windows PC, the iPhone's USB cable, an Apple ID (your main one works;
 
 ## Using the OpenShip installer
 
-Download `OpenShip Installer` from [OpenShip Releases](https://github.com/doraeyi/openship/releases) and follow its six steps:
+Download `OpenShip Installer` from [OpenShip Releases](https://github.com/doraeyi/openship/releases) and follow its six steps. The installer checks for new versions on its own, so you only download it once.
 
 1. **Check this PC**: install the "Apple Devices" app from the Microsoft Store (or iTunes) if prompted.
 2. **Connect the iPhone**: plug it in, unlock it, tap **Trust** and enter your passcode.

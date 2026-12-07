@@ -4,6 +4,7 @@
 //! 登入 Apple ID、簽名安裝 SideStore、放配對檔在 `sideload.rs`。
 
 mod sideload;
+mod update;
 
 use openship_core::{site::encode_component, usbmuxd};
 use serde::Serialize;
@@ -149,6 +150,7 @@ fn source_qr(url: String) -> Result<SourceQr, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(sideload::InstallState::default())
         .invoke_handler(tauri::generate_handler![
             environment,
@@ -162,7 +164,9 @@ pub fn run() {
             sideload::answer_max_certs,
             sideload::install_sidestore,
             sideload::developer_mode,
-            sideload::reveal_developer_mode
+            sideload::reveal_developer_mode,
+            update::check_update,
+            update::install_update
         ])
         .run(tauri::generate_context!())
         .expect("OpenShip 安裝精靈啟動失敗");

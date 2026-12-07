@@ -71,12 +71,32 @@ jobs:
         working-directory: installer
       - run: npm run tauri build
         working-directory: installer
+        env:
+          # 用來簽自動更新檔，已安裝的精靈會用內建公鑰驗證，確認更新真的是 OpenShip 發的
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: 產生自動更新用的 latest.json
+        shell: bash
+        run: |
+          mkdir -p out
+          # 檔名裡的空白換成點，跟 GitHub Release 上的檔名一致
+          for f in target/release/bundle/nsis/*.exe target/release/bundle/msi/*.msi; do
+            cp "$f" "out/$(basename "$f" | tr ' ' '.')"
+          done
+          exe=$(ls target/release/bundle/nsis/*.exe | head -1)
+          name=$(basename "$exe" | tr ' ' '.')
+          version="${GITHUB_REF_NAME#v}"
+          url="https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}/${name}"
+          sig=$(cat "$exe.sig")
+          jq -n --arg v "$version" --arg url "$url" --arg sig "$sig"             --arg notes "https://github.com/${{ github.repository }}/releases/tag/${GITHUB_REF_NAME}"             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"             '{version: $v, notes: $notes, pub_date: $date,
+              platforms: {"windows-x86_64": {url: $url, signature: $sig},
+                          "windows-x86_64-nsis": {url: $url, signature: $sig}}}' > out/latest.json
+          cat out/latest.json
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
           name: installer
-          path: |
-            target/release/bundle/nsis/*.exe
-            target/release/bundle/msi/*.msi
+          path: out/*
 
   release:
     needs: [cli, installer]

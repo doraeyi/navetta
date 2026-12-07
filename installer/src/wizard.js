@@ -69,6 +69,21 @@ export function smsOptions(params) {
   }));
 }
 
+/** 更新狀態的文字。info 是 Rust 端 check_update 的結果。 */
+export function updateText(info, checkedAt) {
+  const time = checkedAt ? `（${checkedAt} 檢查）` : '';
+  if (!info) return '';
+  return info.latest
+    ? `有新版本 ${info.latest}，目前是 ${info.current}`
+    : `已是最新版本 ${info.current}${time}`;
+}
+
+/** 下載更新的進度文字；不知道總大小時只顯示已下載多少。 */
+export function updateProgressText(downloaded, total) {
+  if (total) return `下載中 ${Math.min(100, Math.floor((downloaded / total) * 100))}%`;
+  return `下載中 ${(downloaded / 1048576).toFixed(1)} MB`;
+}
+
 /** 驗證碼只留數字，Apple 的驗證碼是 6 碼。 */
 export function cleanCode(text) {
   return String(text ?? '').replace(/\D/g, '').slice(0, 6);

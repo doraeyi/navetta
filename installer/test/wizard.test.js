@@ -9,6 +9,8 @@ import {
   installStepStates,
   smsOptions,
   cleanCode,
+  updateText,
+  updateProgressText,
 } from '../src/wizard.js';
 
 const phone = (udid, trusted, extra = {}) => ({ udid, trusted, connection: 'USB', name: '', ios_version: '', ...extra });
@@ -66,4 +68,16 @@ test('驗證碼只留 6 位數字', () => {
   assert.equal(cleanCode(' 123 456 '), '123456');
   assert.equal(cleanCode('12345678'), '123456');
   assert.equal(cleanCode(undefined), '');
+});
+
+test('更新狀態文字', () => {
+  assert.equal(updateText({ current: '0.1.5', latest: null }, '12:00'), '已是最新版本 0.1.5（12:00 檢查）');
+  assert.equal(updateText({ current: '0.1.5', latest: '0.1.6' }), '有新版本 0.1.6，目前是 0.1.5');
+  assert.equal(updateText(null), '');
+});
+
+test('更新下載進度', () => {
+  assert.equal(updateProgressText(50, 200), '下載中 25%');
+  assert.equal(updateProgressText(300, 200), '下載中 100%');
+  assert.equal(updateProgressText(2097152, null), '下載中 2.0 MB');
 });

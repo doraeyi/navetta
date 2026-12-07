@@ -107,3 +107,7 @@ nav { display: flex; justify-content: space-between; border-top: 1px solid var(-
 .howto .status { margin: 6px 0; }
 .howto .actions { margin: 6px 0; }
 .status { white-space: pre-line; }
+.update { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
+.update p { margin: 0; }
+.update .actions { margin: 6px 0 0; gap: 6px; }
+.update button { font-size: 0.8rem; padding: 4px 10px; }

@@ -8,6 +8,8 @@ import {
   installStepStates,
   smsOptions,
   cleanCode,
+  updateText,
+  updateProgressText,
 } from './wizard.js';
 
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
@@ -272,6 +274,43 @@ async function makeQr() {
   }
 }
 
+// ───── 精靈自己的更新 ─────
+
+async function checkUpdate() {
+  const status = $('#update-status');
+  status.textContent = '正在檢查更新…';
+  $('#update-check').disabled = true;
+  try {
+    const info = await invoke('check_update');
+    const now = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    status.textContent = updateText(info, now);
+    $('#update-install').hidden = !info.latest;
+    if (info.latest) $('#update-install').textContent = `更新到 ${info.latest}`;
+  } catch (e) {
+    status.textContent = errorText(e);
+  } finally {
+    $('#update-check').disabled = false;
+  }
+}
+
+async function installUpdate() {
+  if (state.installing) {
+    alert('正在安裝 SideStore，請等安裝完成再更新。');
+    return;
+  }
+  $('#update-install').disabled = true;
+  $('#update-check').disabled = true;
+  $('#update-status').textContent = '準備下載更新…';
+  try {
+    // 成功的話精靈會關閉並重新開啟，不會回到這裡
+    await invoke('install_update');
+  } catch (e) {
+    $('#update-status').textContent = errorText(e);
+    $('#update-install').disabled = false;
+    $('#update-check').disabled = false;
+  }
+}
+
 // ───── 換頁 ─────
 
 let polling = null;
@@ -322,6 +361,8 @@ $('#devmode-reveal').addEventListener('click', async () => {
   }
 });
 $('#source-make').addEventListener('click', makeQr);
+$('#update-check').addEventListener('click', checkUpdate);
+$('#update-install').addEventListener('click', installUpdate);
 
 document.querySelectorAll('[data-link]').forEach((btn) => {
   btn.addEventListener('click', () => invoke('open_link', { key: btn.dataset.link }).catch((e) => alert(errorText(e))));
@@ -329,6 +370,9 @@ document.querySelectorAll('[data-link]').forEach((btn) => {
 
 listen('openship://two-factor', showTwoFactor);
 listen('openship://max-certs', showCerts);
+listen('openship://update-progress', (p) => {
+  $('#update-status').textContent = updateProgressText(p.downloaded, p.total);
+});
 listen('openship://install-progress', (p) => {
   state.installStep = p.step;
   state.installPercent = p.percent ?? null;
@@ -343,4 +387,5 @@ listen('openship://install-progress', (p) => {
     makeQr();
   }
   checkEnvironment();
+  checkUpdate();
 })();

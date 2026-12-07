@@ -135,7 +135,8 @@ git push origin v1.0.0
 
 | 檔案 | 用途 |
 | --- | --- |
-| `OpenShip.Installer_<版本>_x64-setup.exe` | Windows 安裝精靈，給 iPhone 用戶安裝 SideStore |
+| `OpenShip.Installer_<版本>_x64-setup.exe` | Windows 安裝精靈，給 iPhone 用戶安裝 SideStore（0.1.5 起會自動更新） |
+| `latest.json` | 安裝精靈檢查自動更新用的版本資訊 |
 | `openship-x86_64-pc-windows-msvc.zip` | Windows 版 CLI |
 | `openship-aarch64-apple-darwin.tar.gz` | macOS（Apple Silicon）版 CLI |
 | `openship-x86_64-apple-darwin.tar.gz` | macOS（Intel）版 CLI |
@@ -194,6 +195,8 @@ bash scripts/e2e-publish.sh                # 用假的 IPA 模擬連續發布兩
 ```
 
 啟動安裝精靈：`cd installer && npm run tauri dev`。
+
+安裝精靈的自動更新檔用 `TAURI_SIGNING_PRIVATE_KEY` 簽章，私鑰只放在 GitHub Secrets；本機執行 `npm run tauri build` 時要先設定這兩個環境變數（`TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`），平常開發用 `tauri dev` 不需要。
 
 發布 OpenShip 本身：先改 `Cargo.toml` 的 `version`，再推同名的 tag（例如 `v0.1.3`）。CI 會檢查兩者是否一致，編譯各平台的 CLI 與安裝精靈，並更新 `v0` tag。
 

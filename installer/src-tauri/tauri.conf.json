@@ -22,7 +22,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -32,7 +35,22 @@
     ],
     "windows": {
       "nsis": {
-        "languages": ["TradChinese", "English"]
+        "languages": [
+          "TradChinese",
+          "English"
+        ]
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBGRjIyODZBQjM5MjE1MjAKUldRZ0ZaS3phaWp5RDh3R2c3aDUvbjdub1NzM2pGWkkySnd6M09vMFAyeEJDdUs1T3haREMwV1MK",
+      "endpoints": [
+        "https://github.com/doraeyi/openship/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

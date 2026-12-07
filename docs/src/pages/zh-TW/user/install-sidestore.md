@@ -13,7 +13,7 @@ SideStore 讓你用**自己的 Apple ID** 在 iPhone 上安裝不在 App Store �
 
 ## 用 OpenShip 安裝精靈（推薦）
 
-到 [OpenShip Releases](https://github.com/doraeyi/openship/releases) 下載 `OpenShip Installer` 安裝檔，打開後照著六個步驟做：
+到 [OpenShip Releases](https://github.com/doraeyi/openship/releases) 下載 `OpenShip Installer` 安裝檔，打開後照著六個步驟做。精靈會自動檢查新版，只要下載一次，之後按「立即更新」就好。
 
 1. **檢查電腦環境**：沒有 Apple 裝置服務的話，依提示從 Microsoft Store 安裝「Apple 裝置」app（或 iTunes）。
 2. **連接 iPhone**：接上 USB、解鎖手機，在「要信任這部電腦嗎？」按**信任**並輸入密碼。
