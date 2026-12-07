@@ -7,7 +7,7 @@ description: 用 Windows 寫一份程式碼，推一次 tag 同時發布 Android
 OpenShip 讓只有 Windows 的個人開發者，用一份 Flutter 程式碼、推一次 git tag，就同時發布：
 
 - **Android**：簽好名的 APK，放在 GitHub Release
-- **iOS**：未簽名的 IPA 與 SideStore 來源，由每位用戶用自己的 Apple ID 在手機上簽名
+- **iOS**：未簽名的 IPA 與 app 來源。用戶用 OpenShip 安裝精靈以自己的 Apple ID 簽名安裝，到期前自動續簽
 - **網頁版（PWA）**：給不想側載的 iPhone 用戶
 - **下載頁**：依手機自動顯示對應的下載方式
 
@@ -22,7 +22,7 @@ OpenShip 讓只有 Windows 的個人開發者，用一份 Flutter 程式碼、�
 
 ## 我是 app 用戶
 
-- iPhone：[安裝 SideStore](user/install-sidestore/) → [設定自動重簽](user/auto-refresh/) → 有問題看[常見問題](user/troubleshooting/)
+- iPhone：[安裝 app](user/install-sidestore/) → [自動續簽](user/auto-refresh/) → 有問題看[常見問題](user/troubleshooting/)
 - Android：[安裝 APK](user/android/)
 
 ## OpenShip 不做的事

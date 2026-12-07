@@ -1,15 +1,30 @@
 ---
 layout: ../../../layouts/Doc.astro
-title: Automatic refresh
+title: Automatic re-signing
 ---
 
-Apps signed with a free Apple ID **expire after 7 days** and must be refreshed in SideStore. A Shortcuts automation can do it daily.
+Apps signed with a free Apple ID **expire after 7 days** and won't open afterwards. The OpenShip installer re-signs them before that happens.
 
-1. Shortcuts → Automation → **+**.
-2. **Time of Day**, daily, at a time you don't use the phone (e.g. 3:00 AM).
-3. **Run Immediately**, notifications off.
-4. Action: SideStore's **Refresh All Apps**. (Names can vary by version; search for "SideStore".)
+## How it works
 
-Refreshing requires SideStore's VPN app to be running and a network connection. If it fails, open SideStore → My Apps and pull to refresh.
+- After installing an app, the installer stays in the Windows notification area and starts in the background with Windows.
+- Every 15 minutes it checks. Once an app is 5 days old and the iPhone is reachable (**same Wi-Fi** or USB), it is re-signed.
+- New versions from the developer are installed during re-signing.
+- You get a notification when it succeeds, and a reminder if there's less than a day left.
 
-SideStore's My Apps shows the days left. Apps built from the OpenShip template also warn you when 3 days or fewer remain, and the download page has a reminder you can reset each time you refresh.
+All you need: **keep the PC on and let the phone join the same Wi-Fi.**
+
+## My apps
+
+Click the OpenShip icon in the notification area to see how many days each app has left and whether the phone is connected, or press "Re-sign now". The right-click menu has "Re-sign now" too.
+
+## Notes
+
+- Automatic re-signing needs the Apple ID to be remembered ("Remember" when signing in). Otherwise open the installer, sign in and press "Re-sign now" before the app expires.
+- Turning off "Start in the background" or choosing Quit from the menu stops automatic re-signing.
+- The phone must be connected by USB once so the installer can turn on its Wi-Fi connection.
+- If Apple asks for a two-factor code again, the installer opens its window and asks for it.
+
+## With SideStore
+
+SideStore users can create a daily Shortcuts automation that runs SideStore's "Refresh All Apps". It needs SideStore's VPN app running and the phone on Wi-Fi.

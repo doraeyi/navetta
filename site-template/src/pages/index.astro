@@ -12,6 +12,8 @@ const pageUrl = new URL(base, Astro.site ?? 'http://localhost:4321').href;
 const docsBase = (process.env.OPENSHIP_DOCS_URL || 'https://doraeyi.github.io/openship').replace(/\/$/, '');
 const docsLang = data.language === 'en' ? 'en' : 'zh-TW';
 const setupGuide = `${docsBase}/${docsLang}/user/install-sidestore/`;
+// iPhone 用 OpenShip 安裝精靈（Windows）安裝，到期前自動續簽
+const installerUrl = process.env.OPENSHIP_INSTALLER_URL || 'https://github.com/doraeyi/openship/releases/latest';
 const qr = await QRCode.toString(pageUrl, { type: 'svg', margin: 1, width: 200 });
 const hasIos = Boolean(downloads.sidestore);
 const hasAndroid = Boolean(downloads.apk);
@@ -73,26 +75,28 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
           <article class="card" data-for="ios">
             <h2>{s.ios_title}</h2>
             <div class="buttons">
-              <a class="button primary" href={downloads.sidestore}>{s.ios_sidestore}</a>
-              <a class="button" href={downloads.altstore}>{s.ios_altstore}</a>
+              <a class="button primary" href={installerUrl}>{s.ios_installer}</a>
             </div>
             <p class="help">{s.ios_steps}</p>
+            <div class="copy-row">
+              <code id="page-url">{pageUrl}</code>
+              <button type="button" class="button small" data-copy="page-url" data-copied={s.copied}>{s.copy}</button>
+            </div>
             <p><a href={setupGuide}>{s.ios_setup} →</a></p>
             {hasWeb && <p><a href={downloads.pwa}>{s.ios_pwa} →</a></p>}
             <details>
-              <summary>{s.ios_source}</summary>
+              <summary>{s.ios_advanced}</summary>
+              <p class="help">{s.ios_advanced_help}</p>
+              <div class="buttons">
+                <a class="button" href={downloads.sidestore}>{s.ios_sidestore}</a>
+                <a class="button" href={downloads.altstore}>{s.ios_altstore}</a>
+              </div>
               <div class="copy-row">
                 <code id="source-url">{downloads.source}</code>
                 <button type="button" class="button small" data-copy="source-url" data-copied={s.copied}>{s.copy}</button>
               </div>
               <p><a href={downloads.ipa}>{s.ios_ipa}</a></p>
             </details>
-            <div class="expiry" data-left={s.ios_expiry_left} data-today={s.ios_expiry_today} data-over={s.ios_expiry_over}>
-              <h3>{s.ios_expiry_title}</h3>
-              <p class="expiry-status" aria-live="polite"></p>
-              <p class="help">{s.ios_expiry_help}</p>
-              <button type="button" class="button small" id="refreshed-today">{s.ios_expiry_button}</button>
-            </div>
           </article>
         )}
 
@@ -150,7 +154,7 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
     </main>
 
     <script>
-      import { detectPlatform, daysUntilExpiry } from '../lib/platform.js';
+      import { detectPlatform } from '../lib/platform.js';
 
       const root = document.documentElement;
       root.dataset.platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints);
@@ -170,23 +174,6 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
         });
       });
 
-      const KEY = 'openship:last-refresh';
-      const box = document.querySelector<HTMLElement>('.expiry');
-      const status = box?.querySelector<HTMLElement>('.expiry-status');
-      function render() {
-        if (!box || !status) return;
-        const n = daysUntilExpiry(localStorage.getItem(KEY), new Date());
-        if (n === null) status.textContent = '';
-        else if (n < 0) status.textContent = box.dataset.over ?? '';
-        else if (n === 0) status.textContent = box.dataset.today ?? '';
-        else status.textContent = (box.dataset.left ?? '').replace('{n}', String(n));
-        box.classList.toggle('warn', n !== null && n <= 2);
-      }
-      document.getElementById('refreshed-today')?.addEventListener('click', () => {
-        localStorage.setItem(KEY, new Date().toISOString());
-        render();
-      });
-      render();
     </script>
 
     <style is:global>
@@ -242,10 +229,6 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
       .variants { margin: 8px 0 0; padding-left: 20px; }
       .variants li { margin: 4px 0; }
       summary { cursor: pointer; color: var(--muted); }
-      .expiry { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-      .expiry-status:empty { display: none; }
-      .expiry-status { font-weight: 600; }
-      .expiry.warn .expiry-status { color: #d14343; }
 
       .qr-code svg { width: 200px; height: 200px; background: #fff; border-radius: 8px; padding: 6px; }
 

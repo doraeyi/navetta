@@ -1,6 +1,6 @@
 // 側載的 iOS app 用免費 Apple ID 簽名，7 天後就打不開。
 // 簽名資訊在 app 包裡的 embedded.mobileprovision，這裡讀出到期日，
-// 讓 app 可以提醒用戶「還剩幾天要開 SideStore 重簽」。
+// 讓 app 可以提醒用戶「還剩幾天簽名到期」，提醒他讓手機連上電腦的 Wi‑Fi 好自動續簽。
 //
 // 這個檔案不依賴任何套件，可以直接複製到自己的專案使用。
 
@@ -44,11 +44,10 @@ Future<DateTime?> readSideloadExpiry() async {
 String? expiryMessage(DateTime? expiry, DateTime now, {int warnDays = 3}) {
   if (expiry == null) return null;
   final left = daysLeft(expiry, now);
-  if (left < 0) return '簽名已過期，請打開 SideStore 重新整理';
+  const hint = '請讓 iPhone 跟裝了 OpenShip 的電腦連同一個 Wi‑Fi，或用 USB 線接上，就會自動續簽';
+  if (left < 0) return '簽名已過期。$hint';
   if (left <= warnDays) {
-    return left == 0
-        ? '簽名今天到期，請打開 SideStore 重新整理'
-        : '簽名還剩 $left 天到期，記得打開 SideStore 重新整理';
+    return left == 0 ? '簽名今天到期。$hint' : '簽名還剩 $left 天到期。$hint';
   }
   return null;
 }

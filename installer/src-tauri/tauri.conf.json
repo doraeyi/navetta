@@ -9,7 +9,8 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "OpenShip 安裝精靈",
+        "title": "OpenShip",
+        "visible": false,
         "width": 760,
         "height": 640,
         "minWidth": 560,

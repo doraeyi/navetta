@@ -7,7 +7,7 @@ description: Write once on Windows, push one tag, ship Android, iOS and a PWA
 OpenShip lets solo developers who only have Windows ship one Flutter codebase to every platform with a single git tag:
 
 - **Android**: a signed APK on GitHub Releases
-- **iOS**: an unsigned IPA plus a SideStore source; each user signs it on their own phone with their own Apple ID
+- **iOS**: an unsigned IPA plus an app source; users sign and install it with their own Apple ID using the OpenShip installer, which re-signs it before it expires
 - **Web (PWA)**: for iPhone users who prefer not to sideload
 - **Download page**: shows the right install option for each phone
 
@@ -22,7 +22,7 @@ No Mac and no US$99/year Apple membership required.
 
 ## For app users
 
-- iPhone: [install SideStore](user/install-sidestore/) → [automatic refresh](user/auto-refresh/) → [troubleshooting](user/troubleshooting/)
+- iPhone: [install the app](user/install-sidestore/) → [automatic re-signing](user/auto-refresh/) → [troubleshooting](user/troubleshooting/)
 - Android: [install the APK](user/android/)
 
 ## What OpenShip never does

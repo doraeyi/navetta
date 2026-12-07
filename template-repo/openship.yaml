@@ -7,7 +7,7 @@ app:
   subtitle: 一份程式碼，三個平台
   description: |
     OpenShip 的範例 app。從同一份 Flutter 程式碼，推一次 tag 就同時發布
-    Android APK、iOS（SideStore）與網頁版 PWA。
+    Android APK、iOS（OpenShip 安裝精靈）與網頁版 PWA。
   icon: web/icons/Icon-512.png
   screenshots: []
   tint_color: "#3B82F6"

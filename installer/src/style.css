@@ -21,6 +21,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   height: 100vh;
@@ -86,9 +87,6 @@ label { display: block; font-weight: 600; margin-top: 8px; }
 .devices .badge { margin-left: auto; font-size: 0.85rem; }
 .devices .badge.ok { color: var(--ok); }
 .devices .badge.bad { color: var(--bad); }
-figure { margin: 16px 0 0; }
-#source-qr-svg svg { width: 220px; height: 220px; background: #fff; border-radius: 8px; }
-figcaption { color: var(--muted); font-size: 0.9rem; }
 .done { font-weight: 600; color: var(--ok); }
 details { margin-top: 12px; }
 summary { cursor: pointer; color: var(--muted); }
@@ -111,3 +109,28 @@ nav { display: flex; justify-content: space-between; border-top: 1px solid var(-
 .update p { margin: 0; }
 .update .actions { margin: 6px 0 0; gap: 6px; }
 .update button { font-size: 0.8rem; padding: 4px 10px; }
+
+/* 我的 app、選擇 app */
+.apps { list-style: none; padding: 0; margin: 12px 0; }
+.apps li {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 8px;
+  border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; background: var(--card);
+}
+.apps li.soon { border-left-color: #d97706; }
+.apps li.expired { border-left-color: var(--bad); }
+.apps .info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.apps .meta { color: var(--muted); font-size: 0.9rem; }
+.apps .expiry { font-size: 0.9rem; }
+.apps .warn { font-size: 0.85rem; overflow-wrap: anywhere; }
+.apps .actions { margin: 0; flex-wrap: nowrap; }
+.apps.choose li { border-left-width: 1px; cursor: pointer; }
+.apps.choose li.selected { border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
+label.toggle { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin: 12px 0; }
+label.toggle input { margin-top: 5px; }
+
+/* 雙重驗證、憑證上限：背景續簽時也會跳出來，所以蓋在整個畫面上 */
+.modal {
+  position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
+  background: rgb(0 0 0 / 0.45); z-index: 10;
+}
+.modal .panel { max-width: 480px; width: 100%; margin: 0; }

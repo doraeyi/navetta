@@ -1,10 +1,11 @@
-//! 一鍵安裝 SideStore：登入 Apple ID → 簽名並安裝 SideStore → 把配對檔放進 SideStore。
+//! 登入 Apple ID → 下載開發者的 app → 用使用者自己的 Apple ID 簽名並裝進 iPhone。
 //!
-//! 流程參考 iloader（https://github.com/nab138/iloader，MIT License，Copyright (c) nab138），
+//! 登入流程參考 iloader（https://github.com/nab138/iloader，MIT License，Copyright (c) nab138），
 //! 簽名與安裝用的是同一位作者的 isideload，跟 iPhone 溝通用 idevice。
 //!
-//! 帳號密碼只會送到 Apple 的登入伺服器，精靈不會把密碼存下來。
-//! 簽名憑證與登入輔助資料（anisette）存在系統的認證管理員，下次安裝不必重新申請憑證。
+//! 帳號密碼只會送到 Apple 的登入伺服器。使用者勾選「記住」時，密碼存在系統的認證管理員
+//! （Windows 是「認證管理員」），讓精靈在 app 到期前自動重新簽名；不勾就不保存。
+//! 簽名憑證與登入輔助資料（anisette）也存在認證管理員，下次不必重新申請憑證。
 
 use std::{
     path::PathBuf,
@@ -12,16 +13,14 @@ use std::{
     time::Duration,
 };
 
+use crate::apps::{self, ManagedApp, SourceApp};
+
 use futures::FutureExt;
 use idevice::{
     IdeviceService,
-    afc::{AfcClient, opcode::AfcFopenMode},
     amfi::AmfiClient,
-    house_arrest::HouseArrestClient,
-    installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
     provider::UsbmuxdProvider,
-    remote_pairing::{RemotePairingLockdownService, RpPairingFile},
     usbmuxd::{UsbmuxdAddr, UsbmuxdConnection},
 };
 use isideload::{
@@ -41,7 +40,6 @@ use isideload::{
         storage::SideloadingStorage,
     },
 };
-use plist_macro::{plist, plist_to_xml_bytes};
 use rootcause::{Report, prelude::*};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -51,14 +49,8 @@ use tokio::sync::oneshot;
 const MACHINE_NAME: &str = "OpenShip";
 /// 認證管理員裡的服務名稱。
 const KEYRING_SERVICE: &str = "OpenShip";
-const SIDESTORE_IPA: &str =
-    "https://github.com/SideStore/SideStore/releases/latest/download/SideStore.ipa";
-/// SideStore 讀配對檔的檔名（新舊版本各認不同的名字，三個都放）。
-const SIDESTORE_PAIRING_FILES: [&str; 3] = [
-    "ALTPairingFile.mobiledevicepairing",
-    "PairingFile_RemoteRP.plist",
-    "PairingFile_Lockdown.plist",
-];
+/// 認證管理員裡存 Apple ID 的項目名稱。
+const ACCOUNT_KEY: &str = "apple-account";
 /// 登入時需要的 anisette 伺服器，依序嘗試，前面的連不上就換下一個。
 const ANISETTE_SERVERS: [&str; 4] = [
     "https://mac-ani.jkcoxson.com",
@@ -69,7 +61,7 @@ const ANISETTE_SERVERS: [&str; 4] = [
 /// 等使用者輸入驗證碼或做選擇的最長時間。
 const PROMPT_TIMEOUT: Duration = Duration::from_secs(300);
 
-type Loader = Sideloader<MaxCertsCallbackBox, ExtensionsBehaviorCallbackBox>;
+pub(crate) type Loader = Sideloader<MaxCertsCallbackBox, ExtensionsBehaviorCallbackBox>;
 
 /// 正在等畫面回答的問題（雙重驗證碼、要撤銷哪些舊憑證）。
 #[derive(Default)]
@@ -78,6 +70,7 @@ struct Pending {
     certs: Mutex<Option<oneshot::Sender<Option<Vec<String>>>>>,
 }
 
+/// 登入後的簽名工具。安裝畫面和背景續簽共用同一把鎖，不會同時對手機動手。
 #[derive(Default)]
 pub struct InstallState {
     loader: tokio::sync::Mutex<Option<Loader>>,
@@ -92,7 +85,11 @@ pub struct InstallError {
 }
 
 impl InstallError {
-    fn new(kind: &'static str, message: impl Into<String>) -> Self {
+    pub(crate) fn message(&self) -> &str {
+        &self.message
+    }
+
+    pub(crate) fn new(kind: &'static str, message: impl Into<String>) -> Self {
         Self {
             kind,
             message: message.into(),
@@ -226,6 +223,8 @@ async fn login_with(
             async move {
                 let (tx, rx) = oneshot::channel();
                 *pending.two_factor.lock().unwrap() = Some(tx);
+                // 背景續簽時視窗可能是藏起來的，要叫出來讓使用者輸入驗證碼
+                crate::background::show_main(&app);
                 app.emit("openship://two-factor", &params)
                     .context("無法通知畫面輸入驗證碼")?;
                 Ok(match tokio::time::timeout(PROMPT_TIMEOUT, rx).await {
@@ -272,6 +271,7 @@ async fn login_with(
                     .collect();
                 let (tx, rx) = oneshot::channel();
                 *pending.certs.lock().unwrap() = Some(tx);
+                crate::background::show_main(&app);
                 app.emit("openship://max-certs", &view)
                     .context("無法通知畫面選擇憑證")?;
                 Ok(tokio::time::timeout(PROMPT_TIMEOUT, rx)
@@ -293,25 +293,17 @@ async fn login_with(
         .build())
 }
 
-/// 登入 Apple ID。anisette 伺服器連不上時自動換下一台。
-#[tauri::command]
-pub async fn apple_login(
-    app: AppHandle,
-    state: State<'_, InstallState>,
-    email: String,
-    password: String,
-) -> Result<String, InstallError> {
-    let email = email.trim().to_lowercase();
-    if email.is_empty() || password.is_empty() {
-        return Err(InstallError::new("auth", "請輸入 Apple ID 與密碼"));
-    }
+/// anisette 伺服器連不上時自動換下一台。
+async fn login_any(
+    app: &AppHandle,
+    pending: &Arc<Pending>,
+    email: &str,
+    password: &str,
+) -> Result<Loader, InstallError> {
     let mut last = None;
     for server in ANISETTE_SERVERS {
-        match login_with(&app, &state.pending, &email, &password, server).await {
-            Ok(loader) => {
-                *state.loader.lock().await = Some(loader);
-                return Ok(email);
-            }
+        match login_with(app, pending, email, password, server).await {
+            Ok(loader) => return Ok(loader),
             Err(report) => {
                 let err = explain(report);
                 if err.kind != "anisette" {
@@ -322,6 +314,100 @@ pub async fn apple_login(
         }
     }
     Err(last.unwrap_or_else(|| InstallError::new("anisette", "沒有可用的登入輔助伺服器")))
+}
+
+#[derive(Serialize, Deserialize)]
+struct SavedAccount {
+    email: String,
+    password: String,
+}
+
+fn account_entry() -> Option<keyring::Entry> {
+    keyring::Entry::new(KEYRING_SERVICE, ACCOUNT_KEY).ok()
+}
+
+fn saved_account() -> Option<SavedAccount> {
+    let text = account_entry()?.get_password().ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+fn remember_account(email: &str, password: &str) -> Result<(), InstallError> {
+    let text = serde_json::to_string(&SavedAccount {
+        email: email.to_string(),
+        password: password.to_string(),
+    })
+    .map_err(|e| InstallError::new("other", e.to_string()))?;
+    account_entry()
+        .ok_or_else(|| InstallError::new("other", "無法使用系統的認證管理員"))?
+        .set_password(&text)
+        .map_err(|e| {
+            InstallError::new(
+                "other",
+                format!("登入成功，但無法把帳號存進系統的認證管理員，自動續簽會無法使用。\n\n詳細訊息：{e}"),
+            )
+        })
+}
+
+fn forget_account() {
+    if let Some(entry) = account_entry() {
+        let _ = entry.delete_credential();
+    }
+}
+
+/// 拿到可以用的簽名工具：已經登入就直接用，沒登入但有記住帳號就自動登入。
+pub(crate) async fn ensure_loader<'a>(
+    app: &AppHandle,
+    state: &'a InstallState,
+) -> Result<tokio::sync::MutexGuard<'a, Option<Loader>>, InstallError> {
+    let mut guard = state.loader.lock().await;
+    if guard.is_none() {
+        let saved =
+            saved_account().ok_or_else(|| InstallError::new("auth", "請先登入 Apple ID"))?;
+        let loader = login_any(app, &state.pending, &saved.email, &saved.password).await?;
+        *guard = Some(loader);
+    }
+    Ok(guard)
+}
+
+/// 登入 Apple ID。remember 為 true 時把帳號存進認證管理員，給自動續簽用。
+#[tauri::command]
+pub async fn apple_login(
+    app: AppHandle,
+    state: State<'_, InstallState>,
+    email: String,
+    password: String,
+    remember: bool,
+) -> Result<String, InstallError> {
+    let email = email.trim().to_lowercase();
+    if email.is_empty() || password.is_empty() {
+        return Err(InstallError::new("auth", "請輸入 Apple ID 與密碼"));
+    }
+    let loader = login_any(&app, &state.pending, &email, &password).await?;
+    *state.loader.lock().await = Some(loader);
+    if remember {
+        remember_account(&email, &password)?;
+    } else {
+        forget_account();
+    }
+    Ok(email)
+}
+
+/// 用記住的帳號登入（不用再打密碼）。
+#[tauri::command]
+pub async fn apple_login_saved(
+    app: AppHandle,
+    state: State<'_, InstallState>,
+) -> Result<String, InstallError> {
+    let saved = saved_account().ok_or_else(|| InstallError::new("auth", "沒有記住的帳號"))?;
+    let loader = login_any(&app, &state.pending, &saved.email, &saved.password).await?;
+    *state.loader.lock().await = Some(loader);
+    Ok(saved.email)
+}
+
+/// 記住的 Apple ID（只回傳帳號，不回傳密碼）。
+#[tauri::command]
+pub fn saved_apple_id() -> Option<String> {
+    saved_account().map(|a| a.email)
 }
 
 #[tauri::command]
@@ -365,15 +451,19 @@ pub fn answer_max_certs(
     Ok(())
 }
 
+/// 登出；forget 為 true 時一併刪掉記住的帳號，之後就不會自動續簽。
 #[tauri::command]
-pub async fn apple_logout(state: State<'_, InstallState>) -> Result<(), ()> {
+pub async fn apple_logout(state: State<'_, InstallState>, forget: bool) -> Result<(), ()> {
     *state.loader.lock().await = None;
+    if forget {
+        forget_account();
+    }
     Ok(())
 }
 
 // ───────────── 裝置 ─────────────
 
-async fn provider_for(udid: &str) -> Result<UsbmuxdProvider, InstallError> {
+pub(crate) async fn provider_for(udid: &str) -> Result<UsbmuxdProvider, InstallError> {
     let mut mux = UsbmuxdConnection::default()
         .await
         .map_err(|e| device_error("連不上 Apple 裝置服務", e))?;
@@ -409,14 +499,101 @@ async fn ios_version(provider: &UsbmuxdProvider) -> Result<String, InstallError>
     Ok(value.as_string().unwrap_or_default().to_string())
 }
 
-// ───────────── 配對檔 ─────────────
-// SideStore 在手機上自己重簽 app 時，要用配對檔假裝是電腦跟手機溝通。
-// iOS 17.4 以後多了一種 RemotePairing 配對，兩種都放進同一個檔案。
+// ───────────── 安裝與續簽 ─────────────
 
-async fn lockdown_pairing(
-    udid: &str,
-    provider: &UsbmuxdProvider,
-) -> Result<plist::Value, InstallError> {
+#[derive(Serialize, Clone)]
+struct Progress {
+    step: &'static str,
+    percent: Option<u32>,
+}
+
+fn progress(app: &AppHandle, event: &str, step: &'static str, percent: Option<u32>) {
+    let _ = app.emit(event, Progress { step, percent });
+}
+
+fn download_error(what: &str, e: &dyn std::fmt::Display) -> InstallError {
+    InstallError::new(
+        "download",
+        format!("{what}，請確認網路連線後再試。\n\n詳細訊息：{e}"),
+    )
+}
+
+/// 讀開發者的 apps.json。
+pub(crate) async fn fetch_source(url: &str) -> Result<Vec<SourceApp>, InstallError> {
+    let fail = |e: &dyn std::fmt::Display| download_error("讀不到 app 來源", e);
+    let resp = reqwest::get(url).await.map_err(|e| fail(&e))?;
+    if !resp.status().is_success() {
+        return Err(fail(&format!("HTTP {}", resp.status())));
+    }
+    let text = resp.text().await.map_err(|e| fail(&e))?;
+    apps::parse_source(&text).map_err(|e| InstallError::new("source", e))
+}
+
+/// 下載 IPA；同一版已經下載過就直接用，續簽時不必每次重抓。
+async fn download_ipa(app: &AppHandle, source: &SourceApp) -> Result<PathBuf, InstallError> {
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| InstallError::new("other", e.to_string()))?
+        .join("ipa");
+    tokio::fs::create_dir_all(&dir)
+        .await
+        .map_err(|e| InstallError::new("other", e.to_string()))?;
+    let safe = |s: &str| -> String {
+        s.chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '.' || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect()
+    };
+    let prefix = format!("{}-", safe(&source.bundle_id));
+    let path = dir.join(format!("{prefix}{}.ipa", safe(&source.version)));
+    if let Ok(meta) = tokio::fs::metadata(&path).await
+        && source.size.is_none_or(|s| s == meta.len())
+    {
+        return Ok(path);
+    }
+    let fail = |e: &dyn std::fmt::Display| download_error(&format!("下載 {} 失敗", source.name), e);
+    let resp = reqwest::get(&source.download_url)
+        .await
+        .map_err(|e| fail(&e))?;
+    if !resp.status().is_success() {
+        return Err(fail(&format!("HTTP {}", resp.status())));
+    }
+    let bytes = resp.bytes().await.map_err(|e| fail(&e))?;
+    // 舊版本的 IPA 用不到了，順手清掉
+    if let Ok(mut entries) = tokio::fs::read_dir(&dir).await {
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            if entry.file_name().to_string_lossy().starts_with(&prefix) {
+                let _ = tokio::fs::remove_file(entry.path()).await;
+            }
+        }
+    }
+    tokio::fs::write(&path, &bytes)
+        .await
+        .map_err(|e| fail(&e))?;
+    Ok(path)
+}
+
+async fn device_name(provider: &UsbmuxdProvider) -> String {
+    let Ok(mut lockdown) = LockdownClient::connect(provider).await else {
+        return String::new();
+    };
+    lockdown
+        .get_value(Some("DeviceName"), None)
+        .await
+        .ok()
+        .and_then(|v| v.as_string().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// 打開 iPhone 的 Wi‑Fi 連線，之後同一個網路下不接線也能續簽。
+/// 要用 USB 配對過的安全連線才能設定；失敗不影響這次安裝。
+async fn enable_wifi(udid: &str, provider: &UsbmuxdProvider) -> Result<(), InstallError> {
     let mut mux = UsbmuxdConnection::default()
         .await
         .map_err(|e| device_error("連不上 Apple 裝置服務", e))?;
@@ -425,7 +602,6 @@ async fn lockdown_pairing(
         .await
         .map_err(|e| device_error("這台電腦還沒被 iPhone 信任", e))?;
     record.udid = Some(udid.to_string());
-
     let mut lockdown = LockdownClient::connect(provider)
         .await
         .map_err(|e| device_error("無法跟 iPhone 連線", e))?;
@@ -433,211 +609,67 @@ async fn lockdown_pairing(
         .start_session(&record)
         .await
         .map_err(|e| device_error("無法跟 iPhone 建立安全連線", e))?;
-    // 讓 SideStore 之後能透過 Wi‑Fi／VPN 跟手機溝通
     lockdown
         .set_value(
-            "EnableWifiDebugging",
+            "EnableWifiConnections",
             true.into(),
             Some("com.apple.mobile.wireless_lockdown"),
         )
         .await
-        .map_err(|e| device_error("無法開啟無線連線", e))?;
-
-    let xml = record
-        .serialize()
-        .map_err(|e| device_error("配對資料格式錯誤", e))?;
-    plist::Value::from_reader_xml(std::io::Cursor::new(xml))
-        .map_err(|e| device_error("配對資料格式錯誤", e))
+        .map_err(|e| device_error("無法開啟 Wi‑Fi 連線", e))
 }
 
-async fn remote_pairing(
+pub(crate) fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or_default()
+}
+
+/// 下載 → 簽名 → 裝進 iPhone。第一次安裝和續簽都走這裡。
+/// event 是進度事件的名稱，安裝畫面和背景續簽各用各的。
+pub(crate) async fn sign_and_install(
     app: &AppHandle,
+    loader: &mut Loader,
     udid: &str,
-    provider: &UsbmuxdProvider,
-) -> Result<plist::Value, InstallError> {
-    let store = storage(app)?;
-    let key = format!("rppairing_{udid}");
-    let cached = store
-        .retrieve_data(&key)
-        .ok()
-        .flatten()
-        .filter(|b| !b.is_empty());
-    let bytes = match cached {
-        Some(b) => b,
-        None => {
-            let host = format!(
-                "openship-{}",
-                &uuid::Uuid::new_v4().simple().to_string()[..6]
-            );
-            let service = RemotePairingLockdownService::connect(provider)
-                .await
-                .map_err(|e| device_error("無法跟 iPhone 建立配對", e))?;
-            let mut client = service
-                .into_client(&host)
-                .map_err(|e| device_error("無法跟 iPhone 建立配對", e))?;
-            let mut file = RpPairingFile::generate(&host);
-            client
-                .connect(&mut file, async || "000000".to_string())
-                .await
-                .map_err(|e| device_error("iPhone 配對失敗", e))?;
-            let b = file.to_bytes();
-            let _ = store.store_data(&key, &b);
-            b
-        }
-    };
-    plist::Value::from_reader_xml(std::io::Cursor::new(bytes))
-        .map_err(|e| device_error("配對資料格式錯誤", e))
-}
+    source_url: &str,
+    bundle_id: &str,
+    event: &'static str,
+) -> Result<ManagedApp, InstallError> {
+    progress(app, event, "download", None);
+    let sources = fetch_source(source_url).await?;
+    let source = sources
+        .into_iter()
+        .find(|a| a.bundle_id == bundle_id)
+        .ok_or_else(|| InstallError::new("source", "來源裡已經找不到這個 app"))?;
+    let ipa = download_ipa(app, &source).await?;
 
-async fn pairing_file(
-    app: &AppHandle,
-    udid: &str,
-    provider: &UsbmuxdProvider,
-    version: &str,
-) -> Result<Vec<u8>, InstallError> {
-    let lockdown = lockdown_pairing(udid, provider).await?;
-    if !ios_at_least(version, 17, 4) {
-        let dict = lockdown
-            .into_dictionary()
-            .ok_or_else(|| device_error("配對資料格式錯誤", "lockdown"))?;
-        return Ok(plist_to_xml_bytes(&dict));
-    }
-    let remote = remote_pairing(app, udid, provider).await?;
-    let merged = plist!(dict {
-        :< lockdown,
-        :< remote,
-    });
-    Ok(plist_to_xml_bytes(&merged))
-}
-
-async fn sidestore_bundle_id(provider: &UsbmuxdProvider) -> Result<Option<String>, InstallError> {
-    let mut proxy = InstallationProxyClient::connect(provider)
-        .await
-        .map_err(|e| device_error("無法讀取已安裝的 app", e))?;
-    let apps = proxy
-        .get_apps(Some("User"), None)
-        .await
-        .map_err(|e| device_error("無法讀取已安裝的 app", e))?;
-    Ok(apps.into_iter().find_map(|(id, info)| {
-        let name = info
-            .as_dictionary()
-            .and_then(|d| d.get("CFBundleDisplayName"))
-            .and_then(|v| v.as_string());
-        (name == Some("SideStore")).then_some(id)
-    }))
-}
-
-async fn place_pairing(
-    provider: &UsbmuxdProvider,
-    bundle_id: String,
-    bytes: &[u8],
-) -> Result<(), InstallError> {
-    let house = HouseArrestClient::connect(provider)
-        .await
-        .map_err(|e| device_error("無法存取 SideStore 的資料夾", e))?;
-    let mut afc: AfcClient = house
-        .vend_documents(bundle_id)
-        .await
-        .map_err(|e| device_error("無法存取 SideStore 的資料夾", e))?;
-    let _ = afc.mk_dir("/Documents").await;
-    for name in SIDESTORE_PAIRING_FILES {
-        let mut file = afc
-            .open(format!("/Documents/{name}"), AfcFopenMode::Wr)
-            .await
-            .map_err(|e| device_error("無法寫入配對檔", e))?;
-        file.write_entire(bytes)
-            .await
-            .map_err(|e| device_error("無法寫入配對檔", e))?;
-        file.close()
-            .await
-            .map_err(|e| device_error("無法寫入配對檔", e))?;
-    }
-    Ok(())
-}
-
-// ───────────── 安裝 ─────────────
-
-#[derive(Serialize, Clone)]
-struct Progress {
-    step: &'static str,
-    percent: Option<u32>,
-}
-
-fn progress(app: &AppHandle, step: &'static str, percent: Option<u32>) {
-    let _ = app.emit("openship://install-progress", Progress { step, percent });
-}
-
-async fn download(url: &str, dest: &PathBuf) -> Result<(), InstallError> {
-    let fail = |e: &dyn std::fmt::Display| {
-        InstallError::new(
-            "download",
-            format!("下載 SideStore 失敗，請確認網路連線後再試。\n\n詳細訊息：{e}"),
-        )
-    };
-    let resp = reqwest::get(url).await.map_err(|e| fail(&e))?;
-    if !resp.status().is_success() {
-        return Err(fail(&format!("HTTP {}", resp.status())));
-    }
-    let bytes = resp.bytes().await.map_err(|e| fail(&e))?;
-    tokio::fs::write(dest, &bytes).await.map_err(|e| fail(&e))
-}
-
-/// 下載最新的 SideStore → 用使用者的 Apple ID 簽名並裝進手機 → 放入配對檔。
-#[tauri::command]
-pub async fn install_sidestore(
-    app: AppHandle,
-    state: State<'_, InstallState>,
-    udid: String,
-) -> Result<(), InstallError> {
-    let mut guard = state.loader.lock().await;
-    let loader = guard
-        .as_mut()
-        .ok_or_else(|| InstallError::new("auth", "請先登入 Apple ID"))?;
-
-    progress(&app, "download", None);
-    let dir = app
-        .path()
-        .app_cache_dir()
-        .map_err(|e| InstallError::new("other", e.to_string()))?;
-    tokio::fs::create_dir_all(&dir)
-        .await
-        .map_err(|e| InstallError::new("other", e.to_string()))?;
-    let ipa = dir.join("SideStore.ipa");
-    download(SIDESTORE_IPA, &ipa).await?;
-
-    progress(&app, "pairing", None);
-    let provider = provider_for(&udid).await?;
+    progress(app, event, "connect", None);
+    let provider = provider_for(udid).await?;
     let version = ios_version(&provider).await?;
-    let pairing = pairing_file(&app, &udid, &provider, &version).await?;
+    let name = device_name(&provider).await;
+    let _ = enable_wifi(udid, &provider).await;
 
-    progress(&app, "install", Some(0));
+    progress(app, event, "install", Some(0));
     let app_for_cb = app.clone();
     loader
         .install_app(
             &provider,
             ipa,
-            true,
+            false,
             Some(move |p: f32| {
                 progress(
                     &app_for_cb,
+                    event,
                     "install",
                     Some((p.clamp(0.0, 1.0) * 100.0) as u32),
                 );
                 std::future::ready(())
             }),
-            Some(&pairing),
+            None,
         )
         .await
         .map_err(explain)?;
-
-    progress(&app, "place", None);
-    let bundle_id = sidestore_bundle_id(&provider).await?.ok_or_else(|| {
-        device_error(
-            "安裝完成，但在手機上找不到 SideStore",
-            "SideStore not listed",
-        )
-    })?;
-    place_pairing(&provider, bundle_id, &pairing).await?;
 
     // iOS 16 以後要開發者模式才能打開自簽 app；先讓這個選項出現在設定裡（失敗不影響安裝）
     if ios_at_least(&version, 16, 0)
@@ -646,7 +678,71 @@ pub async fn install_sidestore(
         let _ = amfi.reveal_developer_mode_option_in_ui().await;
     }
 
-    progress(&app, "done", None);
+    progress(app, event, "done", None);
+    Ok(ManagedApp {
+        udid: udid.to_string(),
+        device_name: if name.is_empty() {
+            "iPhone".into()
+        } else {
+            name
+        },
+        source_url: source_url.to_string(),
+        bundle_id: source.bundle_id,
+        name: source.name,
+        icon_url: source.icon_url,
+        version: source.version,
+        signed_at: now(),
+        last_attempt: None,
+        last_error: None,
+        checked_at: Some(now()),
+        warned_at: None,
+    })
+}
+
+#[derive(Serialize)]
+pub struct SourceView {
+    url: String,
+    apps: Vec<SourceApp>,
+}
+
+/// 讀開發者的來源，列出可以安裝的 app。可以直接貼下載頁網址。
+#[tauri::command]
+pub async fn source_apps(url: String) -> Result<SourceView, InstallError> {
+    let url = crate::normalize_source_url(&url);
+    if !crate::valid_source_url(&url) {
+        return Err(InstallError::new(
+            "source",
+            "請貼上 app 下載頁的網址，例如 https://user.github.io/app/",
+        ));
+    }
+    let apps = fetch_source(&url).await?;
+    Ok(SourceView { url, apps })
+}
+
+/// 安裝選好的 app，裝好後加進自動續簽清單。
+#[tauri::command]
+pub async fn install_from_source(
+    app: AppHandle,
+    state: State<'_, InstallState>,
+    udid: String,
+    source_url: String,
+    bundle_id: String,
+) -> Result<(), InstallError> {
+    let mut guard = ensure_loader(&app, &state).await?;
+    let loader = guard.as_mut().expect("ensure_loader 一定會放 loader");
+    let result = sign_and_install(
+        &app,
+        loader,
+        &udid,
+        &source_url,
+        &bundle_id,
+        "openship://install-progress",
+    )
+    .await;
+    drop(guard);
+    let managed = result?;
+    crate::background::update_list(&app, |list| apps::upsert(list, managed));
+    crate::background::after_first_install(&app);
     Ok(())
 }
 

@@ -20,7 +20,7 @@ OpenShip 讓你在 Windows 上用一份 Flutter 程式碼，推一個 Git tag，
 | 平台 | 產出 | 用戶怎麼安裝 |
 | --- | --- | --- |
 | Android | 簽好名的 APK | 從下載頁直接安裝 |
-| iOS | 未簽名 IPA，加上 SideStore／AltStore 來源（`apps.json`） | 在 SideStore 加入來源，用自己的 Apple ID 簽名，之後自動收到更新 |
+| iOS | 未簽名 IPA，加上 app 來源（`apps.json`，SideStore／AltStore 也能讀） | 用 OpenShip 安裝精靈以自己的 Apple ID 簽名安裝，到期前自動續簽並更新 |
 | Web | PWA | 瀏覽器開啟，或加到主畫面 |
 | 下載頁 | 架在 GitHub Pages 的靜態網站 | 依裝置自動顯示對應的下載方式，桌機顯示 QR code |
 
@@ -29,8 +29,9 @@ OpenShip 讓你在 Windows 上用一份 Flutter 程式碼，推一個 Git tag，
 - **版本號自動同步**：tag 的版本會寫進 `pubspec.yaml`、`Info.plist` 與 `build.gradle`，build number 由版本號推算。
 - **保留歷史版本**：`apps.json` 與下載頁會列出過去的版本與更新說明。
 - **發布前檢查**：`openship validate` 會比對設定檔與原生專案的 bundle id，避免用戶收不到更新。
-- **iPhone 用戶的一鍵安裝精靈**：接上 iPhone、登入 Apple ID，按一下就裝好 SideStore 並放好配對檔，手機上需要手動按的設定也會一步步帶著做。
-- **簽名到期提醒**：範例 app 內建 SideStore 簽名到期前的提醒畫面。
+- **iPhone 用戶的安裝精靈**：接上 iPhone、登入 Apple ID、貼上下載頁網址，就把 app 直接裝進手機。手機上不必裝 SideStore 或 VPN。
+- **自動續簽**：精靈常駐在 Windows 右下角，iPhone 跟電腦連同一個 Wi‑Fi 時，在 7 天到期前自動重新簽名，開發者發新版也會一起更新。
+- **簽名到期提醒**：範例 app 內建簽名到期前的提醒畫面。
 
 ## 運作方式
 
@@ -44,11 +45,11 @@ OpenShip 讓你在 Windows 上用一份 Flutter 程式碼，推一個 Git tag，
 
 用戶
   ├─ Android：下載頁 → 安裝 APK
-  ├─ iPhone ：OpenShip 安裝精靈（只需第一次）→ SideStore 加入來源 → 自動收到更新
+  ├─ iPhone ：OpenShip 安裝精靈接線安裝一次 → 之後同一個 Wi‑Fi 下自動續簽、自動更新
   └─ 其他   ：開啟網頁版
 ```
 
-沒有經過 Apple 簽名的 IPA 無法在 iPhone 上執行，這是 iOS 唯一無法繞過的限制。OpenShip 不處理簽名本身，而是把簽名交給每位用戶手機上的 [SideStore](https://github.com/SideStore/SideStore)，自己負責編譯、發布與串接。
+沒有經過 Apple 簽名的 IPA 無法在 iPhone 上執行，這是 iOS 唯一無法繞過的限制。OpenShip 讓每位用戶在自己的 Windows 電腦上，用自己的免費 Apple ID 簽名，並由安裝精靈在到期前自動續簽。已經在用 [SideStore](https://github.com/SideStore/SideStore) 的人，也可以直接加入同一個來源。
 
 ## 快速開始
 
@@ -135,7 +136,7 @@ git push origin v1.0.0
 
 | 檔案 | 用途 |
 | --- | --- |
-| `OpenShip.Installer_<版本>_x64-setup.exe` | Windows 安裝精靈，給 iPhone 用戶安裝 SideStore（0.1.5 起會自動更新） |
+| `OpenShip.Installer_<版本>_x64-setup.exe` | Windows 安裝精靈，給 iPhone 用戶安裝 app 並自動續簽（0.1.5 起會自動更新） |
 | `latest.json` | 安裝精靈檢查自動更新用的版本資訊 |
 | `openship-x86_64-pc-windows-msvc.zip` | Windows 版 CLI |
 | `openship-aarch64-apple-darwin.tar.gz` | macOS（Apple Silicon）版 CLI |
@@ -162,9 +163,9 @@ CLI 是單一執行檔，解壓後放到 `PATH` 中的資料夾即可。發布�
 
 以下是 iOS 側載本身的限制，不是 OpenShip 能解除的：
 
-- 免費 Apple ID 簽名的 app **7 天後到期**。SideStore 可以在背景自動重新簽名，但用戶仍需偶爾打開 SideStore。
-- 免費 Apple ID 同時最多啟用 **3 個**側載 app（SideStore 本身算一個）。
-- 第一次安裝 SideStore 需要一台電腦。之後的更新都在手機上完成。
+- 免費 Apple ID 簽名的 app **7 天後到期**。安裝精靈會自動續簽，但需要電腦開著、iPhone 在 7 天內至少有一次跟電腦連同一個 Wi‑Fi（或接上 USB）。
+- 免費 Apple ID 同時最多裝 **3 個**自簽 app。
+- 需要一台 Windows 電腦。沒有的用戶可以改用網頁版。
 - 發布 iOS 需要 macOS runner，因此 repo 必須公開才能免費使用。
 
 ## Repo 結構

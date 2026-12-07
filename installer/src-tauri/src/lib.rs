@@ -1,13 +1,17 @@
-//! OpenShip 安裝精靈：接上 iPhone、登入 Apple ID，一鍵裝好 SideStore 並加入開發者的 app 來源。
+//! OpenShip 安裝精靈：接上 iPhone、登入 Apple ID，把開發者的 app 直接裝進手機，
+//! 之後常駐在右下角，app 到期前自動重新簽名。
 //!
-//! 檢查環境、列出裝置、產生 source QR code 在這個檔案；
-//! 登入 Apple ID、簽名安裝 SideStore、放配對檔在 `sideload.rs`。
+//! 檢查環境、列出裝置、讀啟動參數在這個檔案；
+//! 登入與簽名安裝在 `sideload.rs`，自動續簽在 `background.rs`，續簽清單在 `apps.rs`。
 
+mod apps;
+mod background;
 mod sideload;
 mod update;
 
-use openship_core::{site::encode_component, usbmuxd};
+use openship_core::usbmuxd;
 use serde::Serialize;
+use tauri::Manager;
 use tauri_plugin_opener::OpenerExt;
 
 #[derive(Serialize)]
@@ -24,14 +28,6 @@ struct DeviceView {
     ios_version: String,
     product_type: String,
     trusted: bool,
-}
-
-#[derive(Serialize)]
-struct SourceQr {
-    svg: String,
-    sidestore_link: String,
-    /// 補完後實際使用的來源網址，畫面上會換成這個
-    url: String,
 }
 
 /// 精靈裡可以打開的網址只有這幾個，避免畫面被注入時被拿去開任意網址。
@@ -92,22 +88,6 @@ pub fn valid_source_url(url: &str) -> bool {
         && !url.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 
-pub fn sidestore_link(url: &str) -> Result<String, String> {
-    if !valid_source_url(url) {
-        return Err("請貼上 app 下載頁的網址，例如 https://user.github.io/app/".into());
-    }
-    Ok(format!("sidestore://source?url={}", encode_component(url)))
-}
-
-pub fn qr_svg(text: &str) -> Result<String, String> {
-    let code = qrcode::QrCode::new(text.as_bytes()).map_err(|e| e.to_string())?;
-    Ok(code
-        .render::<qrcode::render::svg::Color>()
-        .min_dimensions(220, 220)
-        .quiet_zone(true)
-        .build())
-}
-
 #[tauri::command]
 async fn environment() -> Environment {
     let result = tauri::async_runtime::spawn_blocking(usbmuxd::list_devices).await;
@@ -165,41 +145,78 @@ fn initial_source() -> Option<String> {
     source_from_args(std::env::args().skip(1))
 }
 
-#[tauri::command]
-fn source_qr(url: String) -> Result<SourceQr, String> {
-    let url = normalize_source_url(&url);
-    let link = sidestore_link(&url)?;
-    Ok(SourceQr {
-        svg: qr_svg(&link)?,
-        sidestore_link: link,
-        url,
-    })
+/// 有在管理的 app 時，按關閉只把視窗藏起來，精靈繼續在右下角自動續簽。
+fn keeps_running(app: &tauri::AppHandle) -> bool {
+    !background::load_list(app).is_empty()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // 已經在背景執行時再打開精靈，就把原本的視窗叫出來，不開第二個
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            background::show_main(app);
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![background::BACKGROUND_ARG]),
+        ))
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(sideload::InstallState::default())
+        .setup(|app| {
+            background::build_tray(app)?;
+            background::spawn_scheduler(app.handle().clone());
+            let hidden = std::env::args().any(|a| a == background::BACKGROUND_ARG);
+            if !hidden && let Some(w) = app.get_webview_window("main") {
+                w.show()?;
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                && keeps_running(window.app_handle())
+            {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             environment,
             devices,
             open_link,
             initial_source,
-            source_qr,
             sideload::apple_login,
+            sideload::apple_login_saved,
+            sideload::saved_apple_id,
             sideload::apple_logout,
             sideload::answer_two_factor,
             sideload::answer_max_certs,
-            sideload::install_sidestore,
+            sideload::source_apps,
+            sideload::install_from_source,
             sideload::developer_mode,
             sideload::reveal_developer_mode,
+            background::managed_apps,
+            background::refresh_app,
+            background::forget_app,
+            background::autostart_enabled,
+            background::set_autostart,
             update::check_update,
             update::install_update
         ])
-        .run(tauri::generate_context!())
-        .expect("OpenShip 安裝精靈啟動失敗");
+        .build(tauri::generate_context!())
+        .expect("OpenShip 安裝精靈啟動失敗")
+        .run(|app, event| {
+            // 最後一個視窗關掉時，有在管理 app 就繼續待在右下角
+            if let tauri::RunEvent::ExitRequested {
+                api, code: None, ..
+            } = event
+                && keeps_running(app)
+            {
+                api.prevent_exit();
+            }
+        });
 }
 
 #[cfg(test)]
@@ -264,17 +281,7 @@ mod tests {
         assert!(!valid_source_url("https://"));
         assert!(!valid_source_url("https://a.io/a b"));
         assert!(!valid_source_url("javascript:alert(1)"));
-        assert_eq!(
-            sidestore_link("https://u.github.io/r/apps.json").unwrap(),
-            "sidestore://source?url=https%3A%2F%2Fu.github.io%2Fr%2Fapps.json"
-        );
-        assert!(sidestore_link("ftp://x").is_err());
-    }
-
-    #[test]
-    fn makes_qr_svg() {
-        let svg = qr_svg("sidestore://source?url=https%3A%2F%2Fa.io").unwrap();
-        assert!(svg.contains("<svg"));
+        assert!(!valid_source_url("ftp://x"));
     }
 
     #[test]

@@ -10,22 +10,31 @@ import {
   cleanCode,
   updateText,
   updateProgressText,
+  expiryState,
+  expiryText,
+  sizeText,
 } from './wizard.js';
 
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const listen = (event, cb) => window.__TAURI__.event.listen(event, (e) => cb(e.payload));
 const $ = (sel) => document.querySelector(sel);
+const nowSec = () => Math.floor(Date.now() / 1000);
 
 const state = {
+  view: 'wizard',
   step: 0,
   serviceOk: null,
   devices: [],
   selected: null,
   account: null,
+  sourceUrl: null,
+  choice: null,
   installing: false,
   installed: false,
   installStep: null,
   installPercent: null,
+  managed: [],
+  refreshing: null,
 };
 
 /** Rust 端的錯誤是 { kind, message }，其他地方可能直接丟字串。 */
@@ -36,25 +45,114 @@ function setStatus(el, text, kind = '') {
   el.className = `status ${kind}`;
 }
 
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
 function render() {
+  const home = state.view === 'home';
   const id = STEPS[state.step].id;
+  $('#steps').hidden = home;
   $('#steps').replaceChildren(
-    ...STEPS.map((s, i) => {
-      const li = document.createElement('li');
-      li.textContent = s.title;
-      if (i === state.step) li.className = 'current';
-      else if (i < state.step) li.className = 'done';
+    ...STEPS.map((s, i) => el('li', i === state.step ? 'current' : i < state.step ? 'done' : '', s.title)),
+  );
+  document.querySelectorAll('main section').forEach((sec) => {
+    sec.hidden = home ? sec.dataset.view !== 'home' : sec.dataset.step !== id;
+  });
+  $('#wizard-nav').hidden = home;
+  // 安裝進行中不能離開這一步
+  $('#back').disabled = state.installing || (state.step === 0 && state.managed.length === 0);
+  $('#back').textContent = state.step === 0 ? '回到我的 app' : '上一步';
+  $('#back').hidden = state.step === 0 && state.managed.length === 0;
+  const last = state.step === STEPS.length - 1;
+  $('#next').textContent = last ? '完成' : '下一步';
+  $('#next').disabled = state.installing || !canContinue(id, state);
+}
+
+// ───── 我的 app ─────
+
+async function loadManaged() {
+  try {
+    state.managed = await invoke('managed_apps');
+  } catch {
+    state.managed = [];
+  }
+  renderManaged();
+}
+
+function renderManaged() {
+  const now = nowSec();
+  $('#app-list').replaceChildren(
+    ...state.managed.map((a) => {
+      const li = el('li', `app ${expiryState(a.expires_at, now)}`);
+      const info = el('div', 'info');
+      info.append(
+        el('strong', '', `${a.name} ${a.version}`),
+        el('span', 'meta', `${a.device_name} · ${a.connected ? '已連線' : '目前沒連上'}`),
+        el('span', 'expiry', expiryText(a.expires_at, now)),
+      );
+      if (a.last_error) info.append(el('span', 'warn', `上次續簽失敗：${a.last_error}`));
+      const busy = state.refreshing === `${a.udid}/${a.bundle_id}`;
+      const actions = el('div', 'actions');
+      const refresh = el('button', '', busy ? '續簽中…' : '立即續簽');
+      refresh.type = 'button';
+      refresh.disabled = Boolean(state.refreshing);
+      refresh.addEventListener('click', () => refreshApp(a));
+      const forget = el('button', 'secondary', '不再續簽');
+      forget.type = 'button';
+      forget.disabled = Boolean(state.refreshing);
+      forget.addEventListener('click', () => forgetApp(a));
+      actions.append(refresh, forget);
+      li.append(info, actions);
       return li;
     }),
   );
-  document.querySelectorAll('main section').forEach((sec) => {
-    sec.hidden = sec.dataset.step !== id;
-  });
-  // 安裝進行中不能離開這一步
-  $('#back').disabled = state.step === 0 || state.installing;
-  const last = state.step === STEPS.length - 1;
-  $('#next').textContent = last ? '完成' : '下一步';
-  $('#next').disabled = !canContinue(id, state);
+}
+
+async function refreshApp(a) {
+  state.refreshing = `${a.udid}/${a.bundle_id}`;
+  setStatus($('#home-status'), `正在續簽 ${a.name}，請保持 iPhone 解鎖…`);
+  renderManaged();
+  try {
+    await invoke('refresh_app', { udid: a.udid, bundleId: a.bundle_id });
+    setStatus($('#home-status'), `✓ ${a.name} 已續簽`, 'ok');
+  } catch (e) {
+    setStatus($('#home-status'), `✗ ${errorText(e)}`, 'bad');
+  } finally {
+    state.refreshing = null;
+    await loadManaged();
+  }
+}
+
+async function forgetApp(a) {
+  if (!confirm(`不再自動續簽 ${a.name}？手機上的 app 不會被刪掉，但 ${expiryText(a.expires_at, nowSec())}，過期後就打不開。`)) return;
+  await invoke('forget_app', { udid: a.udid, bundleId: a.bundle_id });
+  await loadManaged();
+  if (state.managed.length === 0) showWizard();
+}
+
+async function showHome() {
+  state.view = 'home';
+  await loadManaged();
+  $('#autostart').checked = await invoke('autostart_enabled').catch(() => false);
+  const saved = await invoke('saved_apple_id').catch(() => null);
+  $('#home-account').textContent = saved
+    ? `自動續簽使用的 Apple ID：${saved}`
+    : '沒有記住 Apple ID，精靈無法自動續簽。按「安裝其他 app」重新登入並勾選「記住帳號」。';
+  $('#home-logout').hidden = !saved;
+  render();
+}
+
+function showWizard() {
+  state.view = 'wizard';
+  state.step = 0;
+  state.installed = false;
+  state.installStep = null;
+  onEnter(STEPS[0].id);
+  render();
 }
 
 // ───── 檢查環境 ─────
@@ -70,17 +168,11 @@ async function checkEnvironment() {
 // ───── 裝置 ─────
 
 function renderDevices() {
-  const list = $('#device-list');
-  list.replaceChildren(
+  $('#device-list').replaceChildren(
     ...state.devices.map((d) => {
-      const li = document.createElement('li');
-      li.className = d.udid === state.selected ? 'selected' : '';
-      const label = document.createElement('span');
-      label.textContent = describeDevice(d);
-      const badge = document.createElement('span');
-      badge.className = `badge ${d.trusted ? 'ok' : 'bad'}`;
-      badge.textContent = d.trusted ? '已信任' : '請在手機上按「信任」';
-      li.append(label, badge);
+      const li = el('li', d.udid === state.selected ? 'selected' : '');
+      const badge = el('span', `badge ${d.trusted ? 'ok' : 'bad'}`, d.trusted ? '已信任' : '請在手機上按「信任」');
+      li.append(el('span', '', describeDevice(d)), badge);
       li.addEventListener('click', () => {
         if (state.selected !== d.udid) {
           state.selected = d.udid;
@@ -92,9 +184,7 @@ function renderDevices() {
       return li;
     }),
   );
-  $('#device-hint').textContent = state.devices.length
-    ? ''
-    : '還沒偵測到 iPhone。請確認 USB 線有接好、手機已解鎖。';
+  $('#device-hint').textContent = state.devices.length ? '' : '還沒偵測到 iPhone。請確認 USB 線有接好、手機已解鎖。';
 }
 
 async function pollDevices() {
@@ -121,10 +211,8 @@ function showTwoFactor(params) {
   err.textContent = params?.lastError ? `驗證碼不正確或已過期：${params.lastError}` : '';
   $('#tfa-sms').replaceChildren(
     ...smsOptions(params).map((opt) => {
-      const b = document.createElement('button');
+      const b = el('button', 'secondary', opt.label);
       b.type = 'button';
-      b.className = 'secondary';
-      b.textContent = opt.label;
       b.addEventListener('click', () => answerTwoFactor({ kind: 'sms', id: opt.id }));
       return b;
     }),
@@ -141,15 +229,13 @@ async function answerTwoFactor(answer) {
   }
 }
 
-async function login(event) {
-  event.preventDefault();
-  const email = $('#apple-id').value.trim();
-  const password = $('#apple-password').value;
+async function runLogin(call) {
   const status = $('#login-status');
   $('#login-submit').disabled = true;
+  $('#saved-use').disabled = true;
   setStatus(status, '登入中，第一次可能需要 10–30 秒…');
   try {
-    state.account = await invoke('apple_login', { email, password });
+    state.account = await call();
     setStatus(status, `✓ 已登入 ${state.account}`, 'ok');
   } catch (e) {
     state.account = null;
@@ -159,21 +245,81 @@ async function login(event) {
     $('#apple-password').value = '';
     $('#tfa').hidden = true;
     $('#login-submit').disabled = false;
+    $('#saved-use').disabled = false;
     render();
   }
 }
 
-// ───── 安裝 SideStore ─────
+function login(event) {
+  event.preventDefault();
+  const email = $('#apple-id').value.trim();
+  const password = $('#apple-password').value;
+  const remember = $('#remember').checked;
+  runLogin(() => invoke('apple_login', { email, password, remember }));
+}
+
+async function prepareAccount() {
+  if (state.account) return;
+  const saved = await invoke('saved_apple_id').catch(() => null);
+  $('#saved-login').hidden = !saved;
+  $('#login-form').hidden = Boolean(saved);
+  if (saved) $('#saved-email').textContent = saved;
+}
+
+// ───── 選擇 app ─────
+
+async function loadSource() {
+  const status = $('#source-status');
+  const input = $('#source-url');
+  state.choice = null;
+  $('#source-apps').replaceChildren();
+  setStatus(status, '讀取中…');
+  render();
+  try {
+    const r = await invoke('source_apps', { url: input.value });
+    input.value = r.url;
+    state.sourceUrl = r.url;
+    localStorage.setItem('openship.source', r.url);
+    setStatus(status, '');
+    renderSourceApps(r.apps);
+    if (r.apps.length === 1) chooseApp(r.apps[0]);
+  } catch (e) {
+    setStatus(status, `✗ ${errorText(e)}`, 'bad');
+  }
+}
+
+function renderSourceApps(apps) {
+  $('#source-apps').replaceChildren(
+    ...apps.map((a) => {
+      const li = el('li', 'app');
+      li.dataset.bundle = a.bundle_id;
+      const info = el('div', 'info');
+      info.append(el('strong', '', a.name), el('span', 'meta', [`版本 ${a.version}`, sizeText(a.size)].filter(Boolean).join(' · ')));
+      li.append(info);
+      li.addEventListener('click', () => chooseApp(a));
+      return li;
+    }),
+  );
+}
+
+function chooseApp(a) {
+  state.choice = a;
+  state.installed = false;
+  document.querySelectorAll('#source-apps li').forEach((li) => {
+    li.classList.toggle('selected', li.dataset.bundle === a.bundle_id);
+  });
+  render();
+}
+
+// ───── 安裝 ─────
 
 function renderInstallSteps() {
   const states = installStepStates(state.installStep);
+  $('#install-name').textContent = state.choice?.name ?? 'app';
   $('#install-steps').replaceChildren(
     ...INSTALL_STEPS.map((s, i) => {
-      const li = document.createElement('li');
-      li.className = states[i];
       const pct = s.id === 'install' && states[i] === 'current' && state.installPercent != null ? `（${state.installPercent}%）` : '';
-      li.textContent = s.title + pct;
-      return li;
+      return el('li', states[i], s.title + pct);
     }),
   );
 }
@@ -182,15 +328,13 @@ function showCerts(certs) {
   $('#certs').hidden = false;
   $('#certs-list').replaceChildren(
     ...certs.map((c) => {
-      const li = document.createElement('li');
-      const label = document.createElement('label');
-      const box = document.createElement('input');
+      const label = el('label');
+      const box = el('input');
       box.type = 'checkbox';
       box.checked = true;
       box.value = c.serial_number;
-      const text = document.createElement('span');
-      text.textContent = [c.machine_name || '不明電腦', c.name].filter(Boolean).join(' · ');
-      label.append(box, text);
+      label.append(box, el('span', '', [c.machine_name || '不明電腦', c.name].filter(Boolean).join(' · ')));
+      const li = el('li');
       li.append(label);
       return li;
     }),
@@ -198,14 +342,12 @@ function showCerts(certs) {
 }
 
 async function answerCerts(revoke) {
-  const serials = revoke
-    ? [...document.querySelectorAll('#certs-list input:checked')].map((b) => b.value)
-    : null;
+  const serials = revoke ? [...document.querySelectorAll('#certs-list input:checked')].map((b) => b.value) : null;
   $('#certs').hidden = true;
   await invoke('answer_max_certs', { serials }).catch(() => {});
 }
 
-async function installSideStore() {
+async function installApp() {
   const status = $('#install-status');
   state.installing = true;
   state.installed = false;
@@ -214,10 +356,14 @@ async function installSideStore() {
   setStatus(status, '');
   render();
   try {
-    await invoke('install_sidestore', { udid: state.selected });
+    await invoke('install_from_source', {
+      udid: state.selected,
+      sourceUrl: state.sourceUrl,
+      bundleId: state.choice.bundle_id,
+    });
     state.installed = true;
     state.installStep = 'done';
-    setStatus(status, '✓ SideStore 已經裝進 iPhone 了，接著到手機上做最後的設定。', 'ok');
+    setStatus(status, `✓ ${state.choice.name} 已經裝進 iPhone 了，接著到手機上做最後的設定。`, 'ok');
   } catch (e) {
     setStatus(status, `✗ ${errorText(e)}`, 'bad');
     if (e?.kind === 'auth') state.account = null;
@@ -258,23 +404,6 @@ async function checkDeveloperMode() {
   }
 }
 
-// ───── 加入來源 ─────
-
-async function makeQr() {
-  const status = $('#source-status');
-  try {
-    const r = await invoke('source_qr', { url: $('#source-url').value });
-    // svg 由 Rust 端的 qrcode crate 產生，內容只有圖形，不含使用者輸入的文字
-    $('#source-qr-svg').innerHTML = r.svg;
-    $('#source-url').value = r.url;
-    $('#source-qr').hidden = false;
-    setStatus(status, '');
-  } catch (e) {
-    $('#source-qr').hidden = true;
-    setStatus(status, `✗ ${errorText(e)}`, 'bad');
-  }
-}
-
 // ───── 精靈自己的更新 ─────
 
 async function checkUpdate() {
@@ -295,8 +424,8 @@ async function checkUpdate() {
 }
 
 async function installUpdate() {
-  if (state.installing) {
-    alert('正在安裝 SideStore，請等安裝完成再更新。');
+  if (state.installing || state.refreshing) {
+    alert('正在安裝 app，請等完成後再更新精靈。');
     return;
   }
   $('#update-install').disabled = true;
@@ -318,9 +447,14 @@ let polling = null;
 function onEnter(id) {
   clearInterval(polling);
   polling = null;
+  if (id === 'env') checkEnvironment();
   if (id === 'device') {
     pollDevices();
     polling = setInterval(pollDevices, 2000);
+  }
+  if (id === 'account') prepareAccount();
+  if (id === 'app' && !$('#source-url').value) {
+    $('#source-url').value = localStorage.getItem('openship.source') ?? '';
   }
   if (id === 'install') renderInstallSteps();
   if (id === 'phone') {
@@ -337,20 +471,33 @@ function go(delta) {
 
 $('#next').addEventListener('click', () => {
   if (state.step === STEPS.length - 1) {
-    $('#done').hidden = false;
+    clearInterval(polling);
+    showHome();
     return;
   }
   go(1);
 });
-$('#back').addEventListener('click', () => go(-1));
+$('#back').addEventListener('click', () => {
+  if (state.step === 0) showHome();
+  else go(-1);
+});
 $('#env-retry').addEventListener('click', checkEnvironment);
 $('#login-form').addEventListener('submit', login);
+$('#saved-use').addEventListener('click', () => runLogin(() => invoke('apple_login_saved')));
+$('#saved-other').addEventListener('click', () => {
+  $('#saved-login').hidden = true;
+  $('#login-form').hidden = false;
+});
 $('#tfa-submit').addEventListener('click', () => answerTwoFactor({ kind: 'code', code: cleanCode($('#tfa-code').value) }));
 $('#tfa-code').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('#tfa-submit').click();
 });
 $('#tfa-cancel').addEventListener('click', () => answerTwoFactor({ kind: 'abort' }));
-$('#install-start').addEventListener('click', installSideStore);
+$('#source-load').addEventListener('click', loadSource);
+$('#source-url').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') loadSource();
+});
+$('#install-start').addEventListener('click', installApp);
 $('#certs-revoke').addEventListener('click', () => answerCerts(true));
 $('#certs-cancel').addEventListener('click', () => answerCerts(false));
 $('#devmode-reveal').addEventListener('click', async () => {
@@ -361,7 +508,21 @@ $('#devmode-reveal').addEventListener('click', async () => {
     setStatus($('#devmode-status'), `✗ ${errorText(e)}`, 'bad');
   }
 });
-$('#source-make').addEventListener('click', makeQr);
+$('#home-add').addEventListener('click', showWizard);
+$('#home-logout').addEventListener('click', async () => {
+  if (!confirm('登出後精靈會刪掉記住的 Apple ID，app 到期前不會再自動續簽。確定要登出嗎？')) return;
+  await invoke('apple_logout', { forget: true });
+  state.account = null;
+  showHome();
+});
+$('#autostart').addEventListener('change', async (e) => {
+  try {
+    await invoke('set_autostart', { enabled: e.target.checked });
+  } catch (err) {
+    e.target.checked = !e.target.checked;
+    setStatus($('#home-status'), `✗ ${errorText(err)}`, 'bad');
+  }
+});
 $('#update-check').addEventListener('click', checkUpdate);
 $('#update-install').addEventListener('click', installUpdate);
 
@@ -379,14 +540,18 @@ listen('openship://install-progress', (p) => {
   state.installPercent = p.percent ?? null;
   renderInstallSteps();
 });
+listen('openship://apps-changed', () => {
+  if (state.view === 'home') loadManaged();
+});
 
 (async () => {
-  render();
   const source = await invoke('initial_source');
-  if (source) {
-    $('#source-url').value = source;
-    makeQr();
-  }
-  checkEnvironment();
+  if (source) $('#source-url').value = source;
+  await loadManaged();
+  // 有在管理的 app、也不是從下載頁帶來源開啟的，就直接顯示「我的 app」
+  if (state.managed.length && !source) await showHome();
+  else showWizard();
   checkUpdate();
+  // 到期天數會隨時間變，每分鐘更新一次畫面
+  setInterval(() => state.view === 'home' && renderManaged(), 60_000);
 })();

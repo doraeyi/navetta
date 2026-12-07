@@ -11,12 +11,15 @@ import {
   cleanCode,
   updateText,
   updateProgressText,
+  expiryState,
+  expiryText,
+  sizeText,
 } from '../src/wizard.js';
 
 const phone = (udid, trusted, extra = {}) => ({ udid, trusted, connection: 'USB', name: '', ios_version: '', ...extra });
 
 test('步驟順序與文件一致', () => {
-  assert.deepEqual(STEPS.map((s) => s.id), ['env', 'device', 'account', 'install', 'phone', 'source']);
+  assert.deepEqual(STEPS.map((s) => s.id), ['env', 'device', 'account', 'app', 'install', 'phone']);
 });
 
 test('每一步的放行條件', () => {
@@ -28,6 +31,8 @@ test('每一步的放行條件', () => {
   assert.equal(canContinue('device', { devices, selected: null }), false);
   assert.equal(canContinue('account', { account: null }), false);
   assert.equal(canContinue('account', { account: 'a@b.c' }), true);
+  assert.equal(canContinue('app', { choice: null }), false);
+  assert.equal(canContinue('app', { choice: { bundle_id: 'a' } }), true);
   assert.equal(canContinue('install', { installed: false }), false);
   assert.equal(canContinue('install', { installed: true }), true);
   assert.equal(canContinue('phone', {}), true);
@@ -53,10 +58,10 @@ test('開發者模式只在 iOS 16 以上需要', () => {
 });
 
 test('安裝進度', () => {
-  assert.deepEqual(installStepStates(null), ['todo', 'todo', 'todo', 'todo']);
-  assert.deepEqual(installStepStates('pairing'), ['done', 'current', 'todo', 'todo']);
-  assert.deepEqual(installStepStates('place'), ['done', 'done', 'done', 'current']);
-  assert.deepEqual(installStepStates('done'), ['done', 'done', 'done', 'done']);
+  assert.deepEqual(installStepStates(null), ['todo', 'todo', 'todo']);
+  assert.deepEqual(installStepStates('connect'), ['done', 'current', 'todo']);
+  assert.deepEqual(installStepStates('install'), ['done', 'done', 'current']);
+  assert.deepEqual(installStepStates('done'), ['done', 'done', 'done']);
 });
 
 test('簡訊驗證選項', () => {
@@ -80,4 +85,20 @@ test('更新下載進度', () => {
   assert.equal(updateProgressText(50, 200), '下載中 25%');
   assert.equal(updateProgressText(300, 200), '下載中 100%');
   assert.equal(updateProgressText(2097152, null), '下載中 2.0 MB');
+});
+
+test('到期狀態與文字', () => {
+  const DAY = 86400;
+  const exp = 10 * DAY;
+  assert.equal(expiryState(exp, 0), 'ok');
+  assert.equal(expiryState(exp, 8 * DAY), 'soon');
+  assert.equal(expiryState(exp, exp), 'expired');
+  assert.match(expiryText(exp, 5 * DAY), /^還有 5 天到期（\d+\/\d+）$/);
+  assert.match(expiryText(exp, exp - 3600), /^今天到期/);
+  assert.match(expiryText(exp, exp + 1), /過期/);
+});
+
+test('檔案大小', () => {
+  assert.equal(sizeText(31352832), '29.9 MB');
+  assert.equal(sizeText(null), '');
 });

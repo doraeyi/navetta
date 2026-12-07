@@ -1,6 +1,6 @@
 # My App
 
-這個專案用 [OpenShip](https://github.com/doraeyi/openship) 發布：推一個 tag，就同時得到 Android APK、iOS（SideStore）與網頁版 PWA，外加一個下載頁。不需要 Mac，也不需要付費的 Apple 帳號。
+這個專案用 [OpenShip](https://github.com/doraeyi/openship) 發布：推一個 tag，就同時得到 Android APK、iOS（用 OpenShip 安裝精靈安裝，到期前自動續簽）與網頁版 PWA，外加一個下載頁。不需要 Mac，也不需要付費的 Apple 帳號。
 
 ## 第一次設定（約 10 分鐘）
 
@@ -35,7 +35,7 @@ git push origin v1.0.0
 
 - GitHub Release 會有 APK 與 IPA
 - 下載頁：`https://<你的帳號>.github.io/<repo>/`
-- SideStore 來源：`https://<你的帳號>.github.io/<repo>/apps.json`
+- app 來源（OpenShip 安裝精靈、SideStore 都能讀）：`https://<你的帳號>.github.io/<repo>/apps.json`
 - 網頁版：`https://<你的帳號>.github.io/<repo>/app/`
 
 每個 PR 都會自動跑一次完整編譯（不發布），在 Actions 的 artifact 可以下載下載頁預覽。
@@ -51,4 +51,4 @@ openship doctor     # 檢查本機開發環境
 
 ## 簽名到期提醒
 
-`lib/expiry.dart` 會讀側載版本的簽名到期日，剩 3 天以內在畫面上提醒用戶打開 SideStore 重新整理。App Store 版本與 Android 不受影響。
+`lib/expiry.dart` 會讀側載版本的簽名到期日，剩 3 天以內在畫面上提醒用戶讓 iPhone 連上裝了 OpenShip 的電腦，以便自動續簽。App Store 版本與 Android 不受影響。

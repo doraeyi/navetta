@@ -4,9 +4,9 @@ export const STEPS = [
   { id: 'env', title: '檢查電腦環境' },
   { id: 'device', title: '連接 iPhone' },
   { id: 'account', title: '登入 Apple ID' },
-  { id: 'install', title: '安裝 SideStore' },
+  { id: 'app', title: '選擇 app' },
+  { id: 'install', title: '安裝' },
   { id: 'phone', title: '手機上的設定' },
-  { id: 'source', title: '加入 app 來源' },
 ];
 
 /** 依目前狀態決定每一步能不能按「下一步」。 */
@@ -18,6 +18,8 @@ export function canContinue(stepId, state) {
       return Boolean(state.selected && state.devices.some((d) => d.udid === state.selected && d.trusted));
     case 'account':
       return Boolean(state.account);
+    case 'app':
+      return Boolean(state.choice);
     case 'install':
       return state.installed === true;
     default:
@@ -46,12 +48,11 @@ export function developerModeNeeded(iosVersion) {
   return Number.isNaN(major) ? true : major >= 16;
 }
 
-/** 安裝 SideStore 的進度步驟，順序跟 Rust 端送出的 step 一致。 */
+/** 安裝的進度步驟，順序跟 Rust 端送出的 step 一致。 */
 export const INSTALL_STEPS = [
-  { id: 'download', title: '下載最新版 SideStore' },
-  { id: 'pairing', title: '跟 iPhone 建立配對' },
+  { id: 'download', title: '下載最新版' },
+  { id: 'connect', title: '連線到 iPhone，開啟 Wi‑Fi 自動續簽' },
   { id: 'install', title: '用你的 Apple ID 簽名並安裝' },
-  { id: 'place', title: '把配對檔放進 SideStore' },
 ];
 
 /** 依目前進行到哪一步，回傳每一步的狀態：done / current / todo。 */
@@ -87,4 +88,33 @@ export function updateProgressText(downloaded, total) {
 /** 驗證碼只留數字，Apple 的驗證碼是 6 碼。 */
 export function cleanCode(text) {
   return String(text ?? '').replace(/\D/g, '').slice(0, 6);
+}
+
+const DAY = 24 * 60 * 60;
+
+/** Unix 秒數 → 「12/14」。 */
+export function shortDate(ts) {
+  const d = new Date(ts * 1000);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+/** 到期狀態：ok（還早）、soon（2 天內）、expired（已過期）。 */
+export function expiryState(expiresAt, now) {
+  if (now >= expiresAt) return 'expired';
+  if (expiresAt - now <= 2 * DAY) return 'soon';
+  return 'ok';
+}
+
+/** 我的 app 清單上的到期文字。 */
+export function expiryText(expiresAt, now) {
+  const left = expiresAt - now;
+  if (left <= 0) return `已在 ${shortDate(expiresAt)} 過期，接上 iPhone 按「立即續簽」就能恢復`;
+  const days = Math.floor(left / DAY);
+  if (days === 0) return `今天到期（${shortDate(expiresAt)}）`;
+  return `還有 ${days} 天到期（${shortDate(expiresAt)}）`;
+}
+
+/** 檔案大小顯示成 MB。 */
+export function sizeText(bytes) {
+  return bytes ? `${(bytes / 1048576).toFixed(1)} MB` : '';
 }
