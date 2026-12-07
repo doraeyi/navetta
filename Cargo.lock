@@ -3733,7 +3733,7 @@ dependencies = [
 
 [[package]]
 name = "openship"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3746,7 +3746,7 @@ dependencies = [
 
 [[package]]
 name = "openship-core"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "plist",
  "regex",
@@ -3759,7 +3759,7 @@ dependencies = [
 
 [[package]]
 name = "openship-installer"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "futures",
  "idevice",
