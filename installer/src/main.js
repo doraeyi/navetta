@@ -266,6 +266,7 @@ async function makeQr() {
     const r = await invoke('source_qr', { url: $('#source-url').value });
     // svg 由 Rust 端的 qrcode crate 產生，內容只有圖形，不含使用者輸入的文字
     $('#source-qr-svg').innerHTML = r.svg;
+    $('#source-url').value = r.url;
     $('#source-qr').hidden = false;
     setStatus(status, '');
   } catch (e) {

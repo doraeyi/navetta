@@ -16,7 +16,7 @@ Download `OpenShip Installer` from [OpenShip Releases](https://github.com/doraey
 3. **Sign in with your Apple ID**: free signing needs your own Apple ID. Enter the 6-digit code if two-factor authentication is on.
 4. **Install SideStore** with one click: the installer downloads the latest SideStore, signs it with your Apple ID, installs it and places the pairing file inside SideStore.
 5. **Finish on the phone**: enable Developer Mode, trust the developer and install LocalDevVPN (below). The installer detects when Developer Mode is on.
-6. **Add the app source**: paste the source URL from the app's download page and scan the QR code with the iPhone camera.
+6. **Add the app source**: paste the address of the app's download page (for example `https://user.github.io/app/`). The installer finds the `apps.json` source file on its own. Then scan the QR code with the iPhone camera.
 
 > **Your Apple ID password** goes from your PC straight to Apple's sign-in servers. It never passes through an OpenShip server and the installer doesn't store it. The signing certificate is kept in Windows Credential Manager so reinstalling doesn't need a new one.
 

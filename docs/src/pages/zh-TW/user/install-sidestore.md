@@ -20,7 +20,7 @@ SideStore 讓你用**自己的 Apple ID** 在 iPhone 上安裝不在 App Store �
 3. **登入 Apple ID**：免費簽名要用你自己的 Apple ID 向 Apple 申請。開了雙重驗證的話，輸入手機收到的 6 位數驗證碼。
 4. **安裝 SideStore**：按一下「安裝 SideStore」，精靈會自動下載最新版、用你的 Apple ID 簽名並裝進手機，再把配對檔放進 SideStore，不必自己搬檔案。
 5. **手機上的設定**：開啟開發者模式、信任開發者、安裝 LocalDevVPN，見下面說明。精靈會自動偵測開發者模式有沒有開好。
-6. **加入 app 來源**：貼上 app 下載頁提供的來源網址，用 iPhone 相機掃描 QR code。
+6. **加入 app 來源**：把 app 下載頁的網址（例如 `https://user.github.io/app/`）貼上，精靈會自動找到來源檔 `apps.json`，再用 iPhone 相機掃描 QR code。
 
 > **你的 Apple ID 密碼**只會從你的電腦直接送到 Apple 的登入伺服器，不經過 OpenShip 的任何伺服器，精靈也不會保存。簽名憑證存在 Windows 的「認證管理員」，下次重新安裝不必再申請。
 

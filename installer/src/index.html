@@ -115,9 +115,10 @@
       <section data-step="source" hidden>
         <h2>加入 app 來源</h2>
         <p>最後把開發者的 app 來源加入 SideStore，之後新版本會自動出現在 SideStore 裡。</p>
-        <label for="source-url">來源網址（下載頁上的 apps.json）</label>
+        <label for="source-url">app 下載頁的網址</label>
+        <p class="hint">打開開發者給你的 app 下載頁，複製網址列的網址貼到這裡。</p>
         <div class="row">
-          <input id="source-url" type="url" placeholder="https://user.github.io/app/apps.json" spellcheck="false" />
+          <input id="source-url" type="text" inputmode="url" placeholder="https://user.github.io/app/" spellcheck="false" />
           <button type="button" id="source-make">產生 QR code</button>
         </div>
         <div class="status" id="source-status"></div>
