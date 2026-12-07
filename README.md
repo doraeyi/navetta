@@ -1,17 +1,61 @@
-# OpenShip
+<p align="center">
+  <img src="installer/icon.svg" alt="OpenShip" width="112" />
+</p>
 
-[![CI](https://github.com/doraeyi/openship/actions/workflows/ci.yml/badge.svg)](https://github.com/doraeyi/openship/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/doraeyi/openship)](https://github.com/doraeyi/openship/releases/latest)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-zh--TW%20%7C%20en-informational)](https://doraeyi.github.io/openship/zh-TW/)
+<h1 align="center">OpenShip</h1>
 
-OpenShip 讓你在 Windows 上用一份 Flutter 程式碼，推一個 Git tag，就同時發布 Android、iOS 與網頁版，並自動產生一個下載頁。過程中不需要 Mac，也不需要 Apple Developer Program（每年 99 美元）。
+<p align="center">
+  <strong>沒有 Mac、不付 Apple 年費，也能把 Flutter app 發到 iPhone、Android 和網頁。</strong><br />
+  推一個 Git tag 就全部發布；iPhone 用戶接一次線，之後自動續簽、自動更新。
+</p>
 
-> **狀態：v0.1，早期版本。** 發布流程已在 CI 上用範例 app 完整編譯過，但還沒有在大量真實專案與裝置上驗證。歡迎試用並回報問題。
+<p align="center">
+  <a href="https://github.com/doraeyi/openship/actions/workflows/ci.yml"><img src="https://github.com/doraeyi/openship/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/doraeyi/openship/releases/latest"><img src="https://img.shields.io/github/v/release/doraeyi/openship" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" /></a>
+  <a href="https://doraeyi.github.io/openship/zh-TW/"><img src="https://img.shields.io/badge/docs-zh--TW%20%7C%20en-informational" alt="Docs" /></a>
+</p>
 
-文件：[繁體中文](https://doraeyi.github.io/openship/zh-TW/) · [English](https://doraeyi.github.io/openship/en/)
+<p align="center">
+  文件：<a href="https://doraeyi.github.io/openship/zh-TW/">繁體中文</a> · <a href="https://doraeyi.github.io/openship/en/">English</a>
+</p>
+
+> **狀態：v0.2，早期版本。** 發布流程已在 CI 上用範例 app 完整編譯過，iPhone 安裝已在真機上裝成功；Wi‑Fi 自動續簽還在實測中。歡迎試用並回報問題。
 
 ---
+
+## 為什麼用 OpenShip
+
+### 🚀 一個 tag，全平台發布
+
+開發者只要推一個 `v1.0.0`，約 15 分鐘後就有簽好名的 Android APK、iOS IPA、網頁版，以及一個會依手機自動切換下載方式的下載頁。全部跑在 GitHub Actions 上，公開 repo 免費，不需要自己架伺服器，也不需要 Mac。
+
+### 📱 iPhone 免年費安裝，不用 SideStore、不用 VPN
+
+沒有付 Apple 每年 99 美元，app 就上不了 App Store 或 TestFlight。OpenShip 的 Windows 安裝精靈讓每位用戶**用自己的免費 Apple ID** 簽名，直接把 app 裝進 iPhone：
+
+- 接上 USB → 登入 Apple ID → 貼上下載頁網址 → 按「安裝」，大約 5 分鐘
+- 手機上**只有你的 app**，不必另外裝 SideStore、AltStore 或 VPN
+- 密碼直接送到 Apple，不經過任何第三方伺服器
+
+### 🔄 到期前自動續簽、自動更新
+
+免費簽名每 7 天會過期，這是大多數人放棄側載的原因。OpenShip 安裝精靈裝完後會常駐在 Windows 右下角：
+
+- iPhone 跟電腦連同一個 Wi‑Fi 時，**到期前自動重新簽名**，用戶什麼都不用做
+- 開發者發新版，續簽時**順便更新**
+- 「我的 app」頁面顯示每個 app 還剩幾天，快到期會跳通知
+- 安裝精靈自己也會自動更新
+
+### 和其他做法比較
+
+| | App Store／TestFlight | SideStore／AltStore | **OpenShip** |
+| --- | --- | --- | --- |
+| 開發者費用 | 每年 99 美元 | 免費 | **免費** |
+| 開發者需要 Mac | 要 | 看情況 | **不用** |
+| 手機上要裝的東西 | 只有 app | SideStore＋VPN app | **只有 app** |
+| 7 天續簽 | 不需要 | 用戶自己開 SideStore 重新整理 | **電腦自動續簽** |
+| Android、網頁版、下載頁 | 要另外處理 | 不包含 | **一起產生** |
 
 ## 功能
 
@@ -29,9 +73,8 @@ OpenShip 讓你在 Windows 上用一份 Flutter 程式碼，推一個 Git tag，
 - **版本號自動同步**：tag 的版本會寫進 `pubspec.yaml`、`Info.plist` 與 `build.gradle`，build number 由版本號推算。
 - **保留歷史版本**：`apps.json` 與下載頁會列出過去的版本與更新說明。
 - **發布前檢查**：`openship validate` 會比對設定檔與原生專案的 bundle id，避免用戶收不到更新。
-- **iPhone 用戶的安裝精靈**：接上 iPhone、登入 Apple ID、貼上下載頁網址，就把 app 直接裝進手機。手機上不必裝 SideStore 或 VPN。
-- **自動續簽**：精靈常駐在 Windows 右下角，iPhone 跟電腦連同一個 Wi‑Fi 時，在 7 天到期前自動重新簽名，開發者發新版也會一起更新。
 - **簽名到期提醒**：範例 app 內建簽名到期前的提醒畫面。
+- **中英文介面與文件**：下載頁、安裝精靈說明與文件站都有繁體中文和英文。
 
 ## 運作方式
 
@@ -112,7 +155,7 @@ git push origin v1.0.0
 | --- | --- |
 | APK、IPA | GitHub Release `v1.0.0` |
 | 下載頁 | `https://<帳號>.github.io/<repo>/` |
-| SideStore 來源 | `https://<帳號>.github.io/<repo>/apps.json` |
+| app 來源 | `https://<帳號>.github.io/<repo>/apps.json` |
 | 網頁版 | `https://<帳號>.github.io/<repo>/app/` |
 
 詳細步驟見 [開發者：第一次發布](https://doraeyi.github.io/openship/zh-TW/dev/getting-started/)。
@@ -195,17 +238,17 @@ cargo test --workspace                     # Rust：core、CLI、安裝精靈
 bash scripts/e2e-publish.sh                # 用假的 IPA 模擬連續發布兩版，檢查 apps.json 與下載頁
 ```
 
-啟動安裝精靈：`cd installer && npm run tauri dev`。
+啟動安裝精靈：`cd installer && npm run tauri dev`。改了 `installer/icon.svg` 之後，在 `installer` 資料夾執行 `npx tauri icon icon.svg` 重新產生各尺寸圖示（會多產生 `android`、`ios` 資料夾，用不到可以刪掉）。
 
 安裝精靈的自動更新檔用 `TAURI_SIGNING_PRIVATE_KEY` 簽章，私鑰只放在 GitHub Secrets；本機執行 `npm run tauri build` 時要先設定這兩個環境變數（`TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`），平常開發用 `tauri dev` 不需要。
 
-發布 OpenShip 本身：先改 `Cargo.toml` 的 `version`，再推同名的 tag（例如 `v0.1.3`）。CI 會檢查兩者是否一致，編譯各平台的 CLI 與安裝精靈，並更新 `v0` tag。
+發布 OpenShip 本身：先改 `Cargo.toml` 的 `version`（`cli` 與 `installer` 引用 `openship-core` 的版本也要一起改），再推同名的 tag（例如 `v0.2.0`）。CI 會檢查兩者是否一致，編譯各平台的 CLI 與安裝精靈，並更新 `v0` tag。
 
 ## 原則
 
 OpenShip 只使用 Apple 與 Google 允許的機制：
 
-- 不保存、代理或轉送任何人的 Apple ID 帳號密碼：安裝精靈在用戶自己的電腦上直接向 Apple 登入，不經過任何 OpenShip 伺服器
+- 不代理或轉送任何人的 Apple ID 帳號密碼：安裝精靈在用戶自己的電腦上直接向 Apple 登入，不經過任何 OpenShip 伺服器。用戶勾選「記住帳號」時，密碼只存在他自己電腦的 Windows 認證管理員，用來自動續簽
 - 不使用企業憑證、系統漏洞或越獄
 - 不在 repo 或安裝程式中打包 Xcode、iOS SDK 或 Apple 韌體
 - 不提供集中式的商店：每個 app 由它的開發者負責，下載頁會顯示原始碼與 commit
