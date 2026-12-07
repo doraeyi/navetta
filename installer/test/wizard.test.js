@@ -17,6 +17,7 @@ import {
   daysLeft,
   lifePercent,
 } from '../src/wizard.js';
+import { t, setLang, pickLang, keysOf } from '../src/i18n.js';
 
 const phone = (udid, trusted, extra = {}) => ({ udid, trusted, connection: 'USB', name: '', ios_version: '', ...extra });
 
@@ -116,4 +117,33 @@ test('剩餘天數無條件進位，剛裝好是 7 天', () => {
 test('檔案大小', () => {
   assert.equal(sizeText(31352832), '29.9 MB');
   assert.equal(sizeText(null), '');
+});
+
+test('中英文字串的 key 完全對齊', () => {
+  assert.deepEqual([...keysOf('en')].sort(), [...keysOf('zh-TW')].sort());
+});
+
+test('系統語言對應', () => {
+  assert.equal(pickLang('zh-TW'), 'zh-TW');
+  assert.equal(pickLang('zh-Hant-TW'), 'zh-TW');
+  assert.equal(pickLang('en-US'), 'en');
+  assert.equal(pickLang('ja-JP'), 'en');
+  assert.equal(pickLang(undefined), 'en');
+});
+
+test('英文介面', () => {
+  const DAY = 86400;
+  setLang('en');
+  try {
+    assert.equal(STEPS[0].title, 'Check this PC');
+    assert.match(expiryText(7 * DAY, 60), /^Expires in 7 days \(\d+\/\d+\)$/);
+    assert.match(expiryText(10 * DAY, 10 * DAY + 1), /^Expired on /);
+    assert.equal(updateText({ current: '0.2.1', latest: null }, '12:00'), 'Up to date (0.2.1), checked at 12:00');
+    assert.equal(updateProgressText(50, 200), 'Downloading 25%');
+    assert.deepEqual(smsOptions({ numbers: [{ id: 1, lastTwoDigits: '12' }] }), [{ id: 1, label: 'Text a code to ••12' }]);
+    assert.equal(t('app.refreshed', { name: 'YiWallet' }), '✓ YiWallet re-signed');
+  } finally {
+    setLang('zh-TW');
+  }
+  assert.equal(STEPS[0].title, '檢查電腦環境');
 });

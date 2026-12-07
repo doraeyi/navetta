@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::lang::tr;
+
 pub const DAY: i64 = 24 * 60 * 60;
 /// 免費簽名的有效期限
 pub const VALID_FOR: i64 = 7 * DAY;
@@ -130,12 +132,12 @@ pub struct SourceApp {
 
 /// 讀 SideStore／AltStore 格式的來源。新格式的版本放在 versions[0]，舊格式在 app 本身。
 pub fn parse_source(json: &str) -> Result<Vec<SourceApp>, String> {
-    let root: serde_json::Value =
-        serde_json::from_str(json).map_err(|e| format!("來源格式錯誤：{e}"))?;
+    let root: serde_json::Value = serde_json::from_str(json)
+        .map_err(|e| tr!("來源格式錯誤：{e}", "The app source isn't valid: {e}"))?;
     let apps = root
         .get("apps")
         .and_then(|a| a.as_array())
-        .ok_or("來源裡沒有 app 清單")?;
+        .ok_or_else(|| tr!("來源裡沒有 app 清單", "The app source has no app list"))?;
     let text = |v: &serde_json::Value, key: &str| {
         v.get(key)
             .and_then(|x| x.as_str())
@@ -168,7 +170,10 @@ pub fn parse_source(json: &str) -> Result<Vec<SourceApp>, String> {
         })
         .collect();
     if list.is_empty() {
-        return Err("來源裡沒有可以安裝的 app".into());
+        return Err(tr!(
+            "來源裡沒有可以安裝的 app",
+            "The app source has no installable apps"
+        ));
     }
     Ok(list)
 }

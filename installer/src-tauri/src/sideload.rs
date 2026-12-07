@@ -14,6 +14,7 @@ use std::{
 };
 
 use crate::apps::{self, ManagedApp, SourceApp};
+use crate::lang::tr;
 
 use futures::FutureExt;
 use idevice::{
@@ -100,30 +101,35 @@ impl InstallError {
 /// 把 isideload / idevice 的錯誤翻成看得懂的說明，原始訊息附在後面方便回報問題。
 fn explain(report: Report) -> InstallError {
     let raw = report.to_string();
-    let with_raw = |msg: &str| format!("{msg}\n\n詳細訊息：{raw}");
+    let with_raw = |msg: String| tr!("{msg}\n\n詳細訊息：{raw}", "{msg}\n\nDetails: {raw}");
     for cause in report.iter_reports() {
         if let Some(err) = cause.downcast_current_context::<SideloadError>() {
             match err {
                 SideloadError::AuthWithMessage(-20209, _) => {
                     return InstallError::new(
                         "account_locked",
-                        with_raw(
+                        with_raw(tr!(
                             "這個 Apple ID 被 Apple 暫時鎖住了。請到 iforgot.apple.com 解鎖後再試。",
-                        ),
+                            "Apple has temporarily locked this Apple ID. Unlock it at iforgot.apple.com and try again."
+                        )),
                     );
                 }
                 SideloadError::AuthWithMessage(..) => {
                     return InstallError::new(
                         "auth",
-                        with_raw("Apple ID 登入失敗，請確認帳號密碼與驗證碼是否正確。"),
+                        with_raw(tr!(
+                            "Apple ID 登入失敗，請確認帳號密碼與驗證碼是否正確。",
+                            "Apple ID sign-in failed. Check your email, password and verification code."
+                        )),
                     );
                 }
                 SideloadError::DeveloperError(1102, _) => {
                     return InstallError::new(
                         "underage",
-                        with_raw(
+                        with_raw(tr!(
                             "Apple 不讓未滿 18 歲的帳號使用免費開發者簽名，請改用成年人的 Apple ID。",
-                        ),
+                            "Apple doesn't allow free developer signing for accounts under 18. Use an adult's Apple ID instead."
+                        )),
                     );
                 }
                 SideloadError::IdeviceError(
@@ -131,9 +137,10 @@ fn explain(report: Report) -> InstallError {
                 ) if m.contains("maximum number of installed apps") => {
                     return InstallError::new(
                         "max_apps",
-                        with_raw(
+                        with_raw(tr!(
                             "免費 Apple ID 同時最多只能裝 3 個自簽 app。請先在手機上刪掉一個，再重新安裝。",
-                        ),
+                            "A free Apple ID can have at most 3 sideloaded apps at a time. Delete one from the phone and install again."
+                        )),
                     );
                 }
                 _ => {}
@@ -143,15 +150,19 @@ fn explain(report: Report) -> InstallError {
         if text.contains("Not enough available app IDs") {
             return InstallError::new(
                 "app_ids",
-                with_raw(
+                with_raw(tr!(
                     "這個 Apple ID 7 天內能建立的 App ID 已經用完，請等幾天或改用另一個 Apple ID。",
-                ),
+                    "This Apple ID has used up the App IDs it can create in 7 days. Wait a few days or use another Apple ID."
+                )),
             );
         }
         if text.contains("anisette") {
             return InstallError::new(
                 "anisette",
-                with_raw("暫時連不上 Apple 登入輔助伺服器，請稍後再試。"),
+                with_raw(tr!(
+                    "暫時連不上 Apple 登入輔助伺服器，請稍後再試。",
+                    "Can't reach the Apple sign-in helper server right now. Try again later."
+                )),
             );
         }
     }
@@ -161,7 +172,10 @@ fn explain(report: Report) -> InstallError {
 fn device_error(what: &str, e: impl std::fmt::Display) -> InstallError {
     InstallError::new(
         "device",
-        format!("{what}。請確認 iPhone 有接好、已解鎖，並在手機上按過「信任」。\n\n詳細訊息：{e}"),
+        tr!(
+            "{what}。請確認 iPhone 有接好、已解鎖，並在手機上按過「信任」。\n\n詳細訊息：{e}",
+            "{what}. Make sure the iPhone is connected, unlocked and has trusted this PC.\n\nDetails: {e}"
+        ),
     )
 }
 
@@ -313,7 +327,15 @@ async fn login_any(
             }
         }
     }
-    Err(last.unwrap_or_else(|| InstallError::new("anisette", "沒有可用的登入輔助伺服器")))
+    Err(last.unwrap_or_else(|| {
+        InstallError::new(
+            "anisette",
+            tr!(
+                "沒有可用的登入輔助伺服器",
+                "No sign-in helper server is available"
+            ),
+        )
+    }))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -338,12 +360,15 @@ fn remember_account(email: &str, password: &str) -> Result<(), InstallError> {
     })
     .map_err(|e| InstallError::new("other", e.to_string()))?;
     account_entry()
-        .ok_or_else(|| InstallError::new("other", "無法使用系統的認證管理員"))?
+        .ok_or_else(|| InstallError::new("other", tr!("無法使用系統的認證管理員", "Windows Credential Manager isn't available")))?
         .set_password(&text)
         .map_err(|e| {
             InstallError::new(
                 "other",
-                format!("登入成功，但無法把帳號存進系統的認證管理員，自動續簽會無法使用。\n\n詳細訊息：{e}"),
+                tr!(
+                    "登入成功，但無法把帳號存進系統的認證管理員，自動續簽會無法使用。\n\n詳細訊息：{e}",
+                    "Signed in, but the account couldn't be saved to Windows Credential Manager, so auto re-signing won't work.\n\nDetails: {e}"
+                ),
             )
         })
 }
@@ -361,8 +386,12 @@ pub(crate) async fn ensure_loader<'a>(
 ) -> Result<tokio::sync::MutexGuard<'a, Option<Loader>>, InstallError> {
     let mut guard = state.loader.lock().await;
     if guard.is_none() {
-        let saved =
-            saved_account().ok_or_else(|| InstallError::new("auth", "請先登入 Apple ID"))?;
+        let saved = saved_account().ok_or_else(|| {
+            InstallError::new(
+                "auth",
+                tr!("請先登入 Apple ID", "Sign in to your Apple ID first"),
+            )
+        })?;
         let loader = login_any(app, &state.pending, &saved.email, &saved.password).await?;
         *guard = Some(loader);
     }
@@ -380,7 +409,10 @@ pub async fn apple_login(
 ) -> Result<String, InstallError> {
     let email = email.trim().to_lowercase();
     if email.is_empty() || password.is_empty() {
-        return Err(InstallError::new("auth", "請輸入 Apple ID 與密碼"));
+        return Err(InstallError::new(
+            "auth",
+            tr!("請輸入 Apple ID 與密碼", "Enter your Apple ID and password"),
+        ));
     }
     let loader = login_any(&app, &state.pending, &email, &password).await?;
     *state.loader.lock().await = Some(loader);
@@ -398,7 +430,9 @@ pub async fn apple_login_saved(
     app: AppHandle,
     state: State<'_, InstallState>,
 ) -> Result<String, InstallError> {
-    let saved = saved_account().ok_or_else(|| InstallError::new("auth", "沒有記住的帳號"))?;
+    let saved = saved_account().ok_or_else(|| {
+        InstallError::new("auth", tr!("沒有記住的帳號", "No account is remembered"))
+    })?;
     let loader = login_any(&app, &state.pending, &saved.email, &saved.password).await?;
     *state.loader.lock().await = Some(loader);
     Ok(saved.email)
@@ -415,13 +449,10 @@ pub fn answer_two_factor(
     state: State<'_, InstallState>,
     answer: TwoFactorAnswer,
 ) -> Result<(), String> {
-    let tx = state
-        .pending
-        .two_factor
-        .lock()
-        .unwrap()
-        .take()
-        .ok_or("目前沒有在等驗證碼")?;
+    let tx = state.pending.two_factor.lock().unwrap().take().ok_or(tr!(
+        "目前沒有在等驗證碼",
+        "Not waiting for a verification code"
+    ))?;
     let response = match answer {
         TwoFactorAnswer::Code { code } => {
             TwoFactorCallbackResponse::SubmitCode(code.trim().to_string())
@@ -440,13 +471,10 @@ pub fn answer_max_certs(
     state: State<'_, InstallState>,
     serials: Option<Vec<String>>,
 ) -> Result<(), String> {
-    let tx = state
-        .pending
-        .certs
-        .lock()
-        .unwrap()
-        .take()
-        .ok_or("目前沒有在等憑證選擇")?;
+    let tx = state.pending.certs.lock().unwrap().take().ok_or(tr!(
+        "目前沒有在等憑證選擇",
+        "Not waiting for a certificate choice"
+    ))?;
     let _ = tx.send(serials.filter(|s| !s.is_empty()));
     Ok(())
 }
@@ -464,15 +492,28 @@ pub async fn apple_logout(state: State<'_, InstallState>, forget: bool) -> Resul
 // ───────────── 裝置 ─────────────
 
 pub(crate) async fn provider_for(udid: &str) -> Result<UsbmuxdProvider, InstallError> {
-    let mut mux = UsbmuxdConnection::default()
-        .await
-        .map_err(|e| device_error("連不上 Apple 裝置服務", e))?;
+    let mut mux = UsbmuxdConnection::default().await.map_err(|e| {
+        device_error(
+            &tr!(
+                "連不上 Apple 裝置服務",
+                "Can't reach the Apple device service"
+            ),
+            e,
+        )
+    })?;
     let device = mux
         .get_device(udid)
         .await
-        .map_err(|e| device_error("找不到這支 iPhone", e))?;
-    let addr =
-        UsbmuxdAddr::from_env_var().map_err(|e| device_error("Apple 裝置服務位址錯誤", e))?;
+        .map_err(|e| device_error(&tr!("找不到這支 iPhone", "Can't find this iPhone"), e))?;
+    let addr = UsbmuxdAddr::from_env_var().map_err(|e| {
+        device_error(
+            &tr!(
+                "Apple 裝置服務位址錯誤",
+                "The Apple device service address is invalid"
+            ),
+            e,
+        )
+    })?;
     Ok(device.to_provider(addr, MACHINE_NAME))
 }
 
@@ -491,11 +532,11 @@ fn ios_at_least(version: &str, major: u32, minor: u32) -> bool {
 async fn ios_version(provider: &UsbmuxdProvider) -> Result<String, InstallError> {
     let mut lockdown = LockdownClient::connect(provider)
         .await
-        .map_err(|e| device_error("無法跟 iPhone 連線", e))?;
+        .map_err(|e| device_error(&tr!("無法跟 iPhone 連線", "Can't connect to the iPhone"), e))?;
     let value = lockdown
         .get_value(Some("ProductVersion"), None)
         .await
-        .map_err(|e| device_error("讀不到 iOS 版本", e))?;
+        .map_err(|e| device_error(&tr!("讀不到 iOS 版本", "Can't read the iOS version"), e))?;
     Ok(value.as_string().unwrap_or_default().to_string())
 }
 
@@ -514,13 +555,18 @@ fn progress(app: &AppHandle, event: &str, step: &'static str, percent: Option<u3
 fn download_error(what: &str, e: &dyn std::fmt::Display) -> InstallError {
     InstallError::new(
         "download",
-        format!("{what}，請確認網路連線後再試。\n\n詳細訊息：{e}"),
+        tr!(
+            "{what}，請確認網路連線後再試。\n\n詳細訊息：{e}",
+            "{what}. Check your internet connection and try again.\n\nDetails: {e}"
+        ),
     )
 }
 
 /// 讀開發者的 apps.json。
 pub(crate) async fn fetch_source(url: &str) -> Result<Vec<SourceApp>, InstallError> {
-    let fail = |e: &dyn std::fmt::Display| download_error("讀不到 app 來源", e);
+    let fail = |e: &dyn std::fmt::Display| {
+        download_error(&tr!("讀不到 app 來源", "Can't load the app source"), e)
+    };
     let resp = reqwest::get(url).await.map_err(|e| fail(&e))?;
     if !resp.status().is_success() {
         return Err(fail(&format!("HTTP {}", resp.status())));
@@ -557,7 +603,10 @@ async fn download_ipa(app: &AppHandle, source: &SourceApp) -> Result<PathBuf, In
     {
         return Ok(path);
     }
-    let fail = |e: &dyn std::fmt::Display| download_error(&format!("下載 {} 失敗", source.name), e);
+    let name = &source.name;
+    let fail = |e: &dyn std::fmt::Display| {
+        download_error(&tr!("下載 {name} 失敗", "Couldn't download {name}"), e)
+    };
     let resp = reqwest::get(&source.download_url)
         .await
         .map_err(|e| fail(&e))?;
@@ -594,21 +643,37 @@ async fn device_name(provider: &UsbmuxdProvider) -> String {
 /// 打開 iPhone 的 Wi‑Fi 連線，之後同一個網路下不接線也能續簽。
 /// 要用 USB 配對過的安全連線才能設定；失敗不影響這次安裝。
 async fn enable_wifi(udid: &str, provider: &UsbmuxdProvider) -> Result<(), InstallError> {
-    let mut mux = UsbmuxdConnection::default()
-        .await
-        .map_err(|e| device_error("連不上 Apple 裝置服務", e))?;
-    let mut record = mux
-        .get_pair_record(udid)
-        .await
-        .map_err(|e| device_error("這台電腦還沒被 iPhone 信任", e))?;
+    let mut mux = UsbmuxdConnection::default().await.map_err(|e| {
+        device_error(
+            &tr!(
+                "連不上 Apple 裝置服務",
+                "Can't reach the Apple device service"
+            ),
+            e,
+        )
+    })?;
+    let mut record = mux.get_pair_record(udid).await.map_err(|e| {
+        device_error(
+            &tr!(
+                "這台電腦還沒被 iPhone 信任",
+                "The iPhone doesn't trust this PC yet"
+            ),
+            e,
+        )
+    })?;
     record.udid = Some(udid.to_string());
     let mut lockdown = LockdownClient::connect(provider)
         .await
-        .map_err(|e| device_error("無法跟 iPhone 連線", e))?;
-    lockdown
-        .start_session(&record)
-        .await
-        .map_err(|e| device_error("無法跟 iPhone 建立安全連線", e))?;
+        .map_err(|e| device_error(&tr!("無法跟 iPhone 連線", "Can't connect to the iPhone"), e))?;
+    lockdown.start_session(&record).await.map_err(|e| {
+        device_error(
+            &tr!(
+                "無法跟 iPhone 建立安全連線",
+                "Can't open a secure connection to the iPhone"
+            ),
+            e,
+        )
+    })?;
     lockdown
         .set_value(
             "EnableWifiConnections",
@@ -616,7 +681,12 @@ async fn enable_wifi(udid: &str, provider: &UsbmuxdProvider) -> Result<(), Insta
             Some("com.apple.mobile.wireless_lockdown"),
         )
         .await
-        .map_err(|e| device_error("無法開啟 Wi‑Fi 連線", e))
+        .map_err(|e| {
+            device_error(
+                &tr!("無法開啟 Wi‑Fi 連線", "Can't turn on Wi‑Fi connections"),
+                e,
+            )
+        })
 }
 
 pub(crate) fn now() -> i64 {
@@ -641,7 +711,15 @@ pub(crate) async fn sign_and_install(
     let source = sources
         .into_iter()
         .find(|a| a.bundle_id == bundle_id)
-        .ok_or_else(|| InstallError::new("source", "來源裡已經找不到這個 app"))?;
+        .ok_or_else(|| {
+            InstallError::new(
+                "source",
+                tr!(
+                    "來源裡已經找不到這個 app",
+                    "This app is no longer in the app source"
+                ),
+            )
+        })?;
     let ipa = download_ipa(app, &source).await?;
 
     progress(app, event, "connect", None);
@@ -712,7 +790,10 @@ pub async fn source_apps(url: String) -> Result<SourceView, InstallError> {
     if !crate::valid_source_url(&url) {
         return Err(InstallError::new(
             "source",
-            "請貼上 app 下載頁的網址，例如 https://user.github.io/app/",
+            tr!(
+                "請貼上 app 下載頁的網址，例如 https://user.github.io/app/",
+                "Paste the app's download page URL, for example https://user.github.io/app/"
+            ),
         ));
     }
     let apps = fetch_source(&url).await?;
@@ -780,12 +861,26 @@ pub async fn developer_mode(udid: String) -> Result<DeveloperMode, InstallError>
 #[tauri::command]
 pub async fn reveal_developer_mode(udid: String) -> Result<(), InstallError> {
     let provider = provider_for(&udid).await?;
-    let mut amfi = AmfiClient::connect(&provider)
-        .await
-        .map_err(|e| device_error("無法連到 iPhone 的開發者模式設定", e))?;
+    let mut amfi = AmfiClient::connect(&provider).await.map_err(|e| {
+        device_error(
+            &tr!(
+                "無法連到 iPhone 的開發者模式設定",
+                "Can't reach the iPhone's Developer Mode setting"
+            ),
+            e,
+        )
+    })?;
     amfi.reveal_developer_mode_option_in_ui()
         .await
-        .map_err(|e| device_error("無法顯示開發者模式選項", e))
+        .map_err(|e| {
+            device_error(
+                &tr!(
+                    "無法顯示開發者模式選項",
+                    "Can't show the Developer Mode option"
+                ),
+                e,
+            )
+        })
 }
 
 #[cfg(test)]

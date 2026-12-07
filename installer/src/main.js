@@ -15,6 +15,7 @@ import {
   sizeText,
   lifePercent,
 } from './wizard.js';
+import { t, setLang, getLang } from './i18n.js';
 
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const listen = (event, cb) => window.__TAURI__.event.listen(event, (e) => cb(e.payload));
@@ -32,6 +33,7 @@ const state = {
   choice: null,
   installing: false,
   installed: false,
+  installFailed: false,
   installStep: null,
   installPercent: null,
   managed: [],
@@ -67,10 +69,10 @@ function render() {
   $('#wizard-nav').hidden = home;
   // 安裝進行中不能離開這一步
   $('#back').disabled = state.installing || (state.step === 0 && state.managed.length === 0);
-  $('#back').textContent = state.step === 0 ? '回到我的 app' : '上一步';
+  $('#back').textContent = state.step === 0 ? t('nav.home') : t('nav.back');
   $('#back').hidden = state.step === 0 && state.managed.length === 0;
   const last = state.step === STEPS.length - 1;
-  $('#next').textContent = last ? '完成' : '下一步';
+  $('#next').textContent = last ? t('nav.finish') : t('nav.next');
   $('#next').disabled = state.installing || !canContinue(id, state);
 }
 
@@ -105,20 +107,20 @@ function renderManaged() {
       const title = el('div', 'title');
       title.append(el('strong', '', a.name), el('span', 'version', a.version));
       const meta = el('span', 'meta');
-      meta.append(el('span', `dot ${a.connected ? 'on' : ''}`), document.createTextNode(`${a.device_name} · ${a.connected ? '已連線' : '目前沒連上'}`));
+      meta.append(el('span', `dot ${a.connected ? 'on' : ''}`), document.createTextNode(`${a.device_name} · ${a.connected ? t('app.connected') : t('app.disconnected')}`));
       const life = el('div', 'life');
       const bar = el('span');
       bar.style.width = `${lifePercent(a.expires_at, now)}%`;
       life.append(bar);
       info.append(title, meta, el('span', 'expiry', expiryText(a.expires_at, now)), life);
-      if (a.last_error) info.append(el('span', 'warn', `上次續簽失敗：${a.last_error}`));
+      if (a.last_error) info.append(el('span', 'warn', t('app.lastError', { error: a.last_error })));
       const busy = state.refreshing === `${a.udid}/${a.bundle_id}`;
       const actions = el('div', 'actions');
-      const refresh = el('button', '', busy ? '續簽中…' : '立即續簽');
+      const refresh = el('button', '', busy ? t('app.refreshing') : t('app.refresh'));
       refresh.type = 'button';
       refresh.disabled = Boolean(state.refreshing);
       refresh.addEventListener('click', () => refreshApp(a));
-      const forget = el('button', 'ghost', '不再續簽');
+      const forget = el('button', 'ghost', t('app.forget'));
       forget.type = 'button';
       forget.disabled = Boolean(state.refreshing);
       forget.addEventListener('click', () => forgetApp(a));
@@ -134,21 +136,21 @@ function renderSideStatus(autostart, saved) {
   const on = autostart && saved;
   $('#side-status').classList.toggle('off', !on);
   $('#side-status .dot').classList.toggle('on', on);
-  $('#side-title').textContent = on ? '自動續簽運作中' : '自動續簽已暫停';
+  $('#side-title').textContent = on ? t('side.on.title') : t('side.off.title');
   $('#side-text').textContent = on
-    ? '電腦開著、iPhone 連同一個 Wi‑Fi 就會自動續簽。'
+    ? t('side.on.text')
     : saved
-      ? '開機自動執行已關閉，記得在到期前打開精靈按「立即續簽」。'
-      : '沒有記住 Apple ID，到期前要自己登入續簽。';
+      ? t('side.off.autostart')
+      : t('side.off.account');
 }
 
 async function refreshApp(a) {
   state.refreshing = `${a.udid}/${a.bundle_id}`;
-  setStatus($('#home-status'), `正在續簽 ${a.name}，請保持 iPhone 解鎖…`);
+  setStatus($('#home-status'), t('app.refreshStatus', { name: a.name }));
   renderManaged();
   try {
     await invoke('refresh_app', { udid: a.udid, bundleId: a.bundle_id });
-    setStatus($('#home-status'), `✓ ${a.name} 已續簽`, 'ok');
+    setStatus($('#home-status'), t('app.refreshed', { name: a.name }), 'ok');
   } catch (e) {
     setStatus($('#home-status'), `✗ ${errorText(e)}`, 'bad');
   } finally {
@@ -158,7 +160,7 @@ async function refreshApp(a) {
 }
 
 async function forgetApp(a) {
-  if (!confirm(`不再自動續簽 ${a.name}？手機上的 app 不會被刪掉，但 ${expiryText(a.expires_at, nowSec())}，過期後就打不開。`)) return;
+  if (!confirm(t('app.forgetConfirm', { name: a.name, expiry: expiryText(a.expires_at, nowSec()) }))) return;
   await invoke('forget_app', { udid: a.udid, bundleId: a.bundle_id });
   await loadManaged();
   if (state.managed.length === 0) showWizard();
@@ -171,8 +173,8 @@ async function showHome() {
   $('#autostart').checked = autostart;
   const saved = await invoke('saved_apple_id').catch(() => null);
   $('#home-account').textContent = saved
-    ? `續簽用的 Apple ID：${saved}`
-    : '沒有記住 Apple ID。按「安裝其他 app」重新登入並勾選「記住帳號」，才能自動續簽。';
+    ? t('home.account', { email: saved })
+    : t('home.noAccount');
   $('#home-logout').hidden = !saved;
   renderSideStatus(autostart, saved);
   render();
@@ -190,7 +192,7 @@ function showWizard() {
 // ───── 檢查環境 ─────
 
 async function checkEnvironment() {
-  setStatus($('#env-status'), '檢查中…');
+  setStatus($('#env-status'), t('env.checking'));
   const env = await invoke('environment');
   state.serviceOk = env.service_ok;
   setStatus($('#env-status'), env.service_ok ? '✓ ' + env.message : '✗ ' + env.message, env.service_ok ? 'ok' : 'bad');
@@ -203,7 +205,7 @@ function renderDevices() {
   $('#device-list').replaceChildren(
     ...state.devices.map((d) => {
       const li = el('li', d.udid === state.selected ? 'selected' : '');
-      const badge = el('span', `badge ${d.trusted ? 'ok' : 'bad'}`, d.trusted ? '已信任' : '請在手機上按「信任」');
+      const badge = el('span', `badge ${d.trusted ? 'ok' : 'bad'}`, d.trusted ? t('device.trusted') : t('device.untrusted'));
       li.append(el('span', '', describeDevice(d)), badge);
       li.addEventListener('click', () => {
         if (state.selected !== d.udid) {
@@ -216,7 +218,7 @@ function renderDevices() {
       return li;
     }),
   );
-  $('#device-hint').textContent = state.devices.length ? '' : '還沒偵測到 iPhone。請確認 USB 線有接好、手機已解鎖。';
+  $('#device-hint').textContent = state.devices.length ? '' : t('device.none');
 }
 
 async function pollDevices() {
@@ -240,7 +242,7 @@ function showTwoFactor(params) {
   $('#tfa-code').value = '';
   const err = $('#tfa-error');
   err.hidden = !params?.lastError;
-  err.textContent = params?.lastError ? `驗證碼不正確或已過期：${params.lastError}` : '';
+  err.textContent = params?.lastError ? t('tfa.wrong', { error: params.lastError }) : '';
   $('#tfa-sms').replaceChildren(
     ...smsOptions(params).map((opt) => {
       const b = el('button', 'secondary', opt.label);
@@ -265,10 +267,10 @@ async function runLogin(call) {
   const status = $('#login-status');
   $('#login-submit').disabled = true;
   $('#saved-use').disabled = true;
-  setStatus(status, '登入中，第一次可能需要 10–30 秒…');
+  setStatus(status, t('account.signingIn'));
   try {
     state.account = await call();
-    setStatus(status, `✓ 已登入 ${state.account}`, 'ok');
+    setStatus(status, t('account.signedIn', { email: state.account }), 'ok');
   } catch (e) {
     state.account = null;
     setStatus(status, `✗ ${errorText(e)}`, 'bad');
@@ -305,7 +307,7 @@ async function loadSource() {
   const input = $('#source-url');
   state.choice = null;
   $('#source-apps').replaceChildren();
-  setStatus(status, '讀取中…');
+  setStatus(status, t('source.loading'));
   render();
   try {
     const r = await invoke('source_apps', { url: input.value });
@@ -350,9 +352,10 @@ function chooseApp(a) {
 function renderInstallSteps() {
   const states = installStepStates(state.installStep);
   $('#install-name').textContent = state.choice?.name ?? 'app';
+  $('#install-start').textContent = state.installed ? t('install.again') : state.installFailed ? t('install.retry') : t('install.start');
   $('#install-steps').replaceChildren(
     ...INSTALL_STEPS.map((s, i) => {
-      const pct = s.id === 'install' && states[i] === 'current' && state.installPercent != null ? `（${state.installPercent}%）` : '';
+      const pct = s.id === 'install' && states[i] === 'current' && state.installPercent != null ? (getLang() === 'en' ? ` (${state.installPercent}%)` : `（${state.installPercent}%）`) : '';
       return el('li', states[i], s.title + pct);
     }),
   );
@@ -367,7 +370,7 @@ function showCerts(certs) {
       box.type = 'checkbox';
       box.checked = true;
       box.value = c.serial_number;
-      label.append(box, el('span', '', [c.machine_name || '不明電腦', c.name].filter(Boolean).join(' · ')));
+      label.append(box, el('span', '', [c.machine_name || t('certs.unknown'), c.name].filter(Boolean).join(' · ')));
       const li = el('li');
       li.append(label);
       return li;
@@ -397,7 +400,7 @@ async function installApp() {
     });
     state.installed = true;
     state.installStep = 'done';
-    setStatus(status, `✓ ${state.choice.name} 已經裝進 iPhone 了，接著到手機上做最後的設定。`, 'ok');
+    setStatus(status, t('install.done', { name: state.choice.name }), 'ok');
   } catch (e) {
     setStatus(status, `✗ ${errorText(e)}`, 'bad');
     if (e?.kind === 'auth') state.account = null;
@@ -405,7 +408,7 @@ async function installApp() {
     state.installing = false;
     $('#certs').hidden = true;
     $('#install-start').disabled = false;
-    $('#install-start').textContent = state.installed ? '重新安裝' : '再試一次';
+    state.installFailed = !state.installed;
     renderInstallSteps();
     render();
   }
@@ -417,24 +420,24 @@ async function checkDeveloperMode() {
   const d = selectedDevice();
   const status = $('#devmode-status');
   if (d && !developerModeNeeded(d.ios_version)) {
-    setStatus(status, `你的 iPhone 是 iOS ${d.ios_version}，不需要開發者模式，這一項可以跳過。`, 'ok');
+    setStatus(status, t('phone.notNeeded', { version: d.ios_version }), 'ok');
     $('#devmode-actions').hidden = true;
     return;
   }
   try {
     const r = await invoke('developer_mode', { udid: state.selected });
     if (r.enabled === true) {
-      setStatus(status, '✓ 開發者模式已開啟', 'ok');
+      setStatus(status, t('phone.devmodeOn'), 'ok');
       $('#devmode-actions').hidden = true;
     } else if (r.enabled === false) {
-      setStatus(status, '尚未開啟，開好並重新開機後這裡會自動更新。', 'bad');
+      setStatus(status, t('phone.devmodeOff'), 'bad');
       $('#devmode-actions').hidden = false;
     } else {
       setStatus(status, '');
     }
   } catch {
     // 手機重新開機中連不上是正常的，下一輪再試
-    setStatus(status, '正在等 iPhone 重新連線…');
+    setStatus(status, t('phone.waiting'));
   }
 }
 
@@ -442,14 +445,14 @@ async function checkDeveloperMode() {
 
 async function checkUpdate() {
   const status = $('#update-status');
-  status.textContent = '正在檢查更新…';
+  status.textContent = t('update.checking');
   $('#update-check').disabled = true;
   try {
     const info = await invoke('check_update');
-    const now = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    const now = new Date().toLocaleTimeString(getLang(), { hour: '2-digit', minute: '2-digit' });
     status.textContent = updateText(info, now);
     $('#update-install').hidden = !info.latest;
-    if (info.latest) $('#update-install').textContent = `更新到 ${info.latest}`;
+    if (info.latest) $('#update-install').textContent = t('update.installTo', { version: info.latest });
   } catch (e) {
     status.textContent = errorText(e);
   } finally {
@@ -459,12 +462,12 @@ async function checkUpdate() {
 
 async function installUpdate() {
   if (state.installing || state.refreshing) {
-    alert('正在安裝 app，請等完成後再更新精靈。');
+    alert(t('update.busy'));
     return;
   }
   $('#update-install').disabled = true;
   $('#update-check').disabled = true;
-  $('#update-status').textContent = '準備下載更新…';
+  $('#update-status').textContent = t('update.preparing');
   try {
     // 成功的話精靈會關閉並重新開啟，不會回到這裡
     await invoke('install_update');
@@ -483,6 +486,7 @@ function onEnter(id) {
   polling = null;
   if (id === 'env') checkEnvironment();
   if (id === 'device') {
+    $('#device-hint').textContent = t('device.searching');
     pollDevices();
     polling = setInterval(pollDevices, 2000);
   }
@@ -537,14 +541,14 @@ $('#certs-cancel').addEventListener('click', () => answerCerts(false));
 $('#devmode-reveal').addEventListener('click', async () => {
   try {
     await invoke('reveal_developer_mode', { udid: state.selected });
-    setStatus($('#devmode-status'), '已讓選項出現，請到「設定」→「隱私權與安全性」最下面找「開發者模式」。');
+    setStatus($('#devmode-status'), t('phone.revealed'));
   } catch (e) {
     setStatus($('#devmode-status'), `✗ ${errorText(e)}`, 'bad');
   }
 });
 $('#home-add').addEventListener('click', showWizard);
 $('#home-logout').addEventListener('click', async () => {
-  if (!confirm('登出後精靈會刪掉記住的 Apple ID，app 到期前不會再自動續簽。確定要登出嗎？')) return;
+  if (!confirm(t('home.logoutConfirm'))) return;
   await invoke('apple_logout', { forget: true });
   state.account = null;
   showHome();
@@ -579,7 +583,36 @@ listen('openship://apps-changed', () => {
   if (state.view === 'home') loadManaged();
 });
 
+// ───── 語言 ─────
+
+/** 把 HTML 裡固定的文字換成目前語言（字串都來自 i18n.js，不含使用者輸入）。 */
+function applyStatic() {
+  document.documentElement.lang = getLang();
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    node.innerHTML = t(node.dataset.i18n);
+  });
+  $('#language').value = getLang();
+}
+
+$('#language').addEventListener('change', async (e) => {
+  setLang(e.target.value);
+  // Rust 端的右下角選單、通知與錯誤訊息也一起換
+  await invoke('set_language', { lang: getLang() }).catch(() => {});
+  applyStatic();
+  checkUpdate();
+  if (state.view === 'home') {
+    await showHome();
+  } else {
+    // 重新進入目前這一步，讓狀態文字換成新的語言
+    if (!state.installing) onEnter(STEPS[state.step].id);
+    renderInstallSteps();
+    render();
+  }
+});
+
 (async () => {
+  setLang(await invoke('get_language').catch(() => navigator.language));
+  applyStatic();
   const source = await invoke('initial_source');
   if (source) $('#source-url').value = source;
   await loadManaged();

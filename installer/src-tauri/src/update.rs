@@ -5,6 +5,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
+use crate::lang::tr;
+
 #[derive(Serialize)]
 pub struct UpdateInfo {
     current: String,
@@ -27,7 +29,12 @@ pub async fn check_update(app: AppHandle) -> Result<UpdateInfo, String> {
         .map_err(|e| e.to_string())?
         .check()
         .await
-        .map_err(|e| format!("檢查更新失敗，請確認網路連線。（{e}）"))?;
+        .map_err(|e| {
+            tr!(
+                "檢查更新失敗，請確認網路連線。（{e}）",
+                "Couldn't check for updates. Check your internet connection. ({e})"
+            )
+        })?;
     Ok(UpdateInfo {
         current,
         latest: update.as_ref().map(|u| u.version.clone()),
@@ -43,8 +50,8 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())?
         .check()
         .await
-        .map_err(|e| format!("檢查更新失敗：{e}"))?
-        .ok_or("已經是最新版本")?;
+        .map_err(|e| tr!("檢查更新失敗：{e}", "Couldn't check for updates: {e}"))?
+        .ok_or_else(|| tr!("已經是最新版本", "You already have the latest version"))?;
     let mut downloaded = 0u64;
     let emitter = app.clone();
     update
@@ -59,6 +66,6 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
             || {},
         )
         .await
-        .map_err(|e| format!("更新失敗：{e}"))?;
+        .map_err(|e| tr!("更新失敗：{e}", "Update failed: {e}"))?;
     app.restart()
 }

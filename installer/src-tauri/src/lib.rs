@@ -6,9 +6,11 @@
 
 mod apps;
 mod background;
+mod lang;
 mod sideload;
 mod update;
 
+use lang::tr;
 use openship_core::usbmuxd;
 use serde::Serialize;
 use tauri::Manager;
@@ -94,7 +96,7 @@ async fn environment() -> Environment {
     match result {
         Ok(Ok(_)) => Environment {
             service_ok: true,
-            message: "Apple 裝置服務正常".into(),
+            message: tr!("Apple 裝置服務正常", "Apple device service is running"),
         },
         Ok(Err(e)) => Environment {
             service_ok: false,
@@ -134,7 +136,7 @@ async fn devices() -> Result<Vec<DeviceView>, String> {
 
 #[tauri::command]
 fn open_link(app: tauri::AppHandle, key: String) -> Result<(), String> {
-    let url = link_for(&key).ok_or("不認得的連結")?;
+    let url = link_for(&key).ok_or_else(|| tr!("不認得的連結", "Unknown link"))?;
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| e.to_string())
@@ -166,6 +168,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(sideload::InstallState::default())
         .setup(|app| {
+            lang::init(app.handle());
             background::build_tray(app)?;
             background::spawn_scheduler(app.handle().clone());
             let hidden = std::env::args().any(|a| a == background::BACKGROUND_ARG);
@@ -202,6 +205,8 @@ pub fn run() {
             background::forget_app,
             background::autostart_enabled,
             background::set_autostart,
+            lang::get_language,
+            lang::set_language,
             update::check_update,
             update::install_update
         ])

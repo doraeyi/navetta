@@ -14,6 +14,7 @@ use tauri_plugin_notification::NotificationExt as _;
 
 use crate::{
     apps::{self, ManagedApp},
+    lang::tr,
     sideload::{self, InstallError, InstallState},
 };
 
@@ -154,12 +155,13 @@ pub async fn check_once(app: &AppHandle, force: bool) -> usize {
             };
             match result {
                 Ok(fresh) => {
+                    let (name, date) = (&fresh.name, date_text(fresh.expires_at()));
                     notify(
                         app,
-                        &format!("{} 已自動續簽", fresh.name),
-                        &format!(
-                            "可以用到 {}，之後精靈會再自動續簽。",
-                            date_text(fresh.expires_at())
+                        &tr!("{name} 已自動續簽", "{name} was re-signed"),
+                        &tr!(
+                            "可以用到 {date}，之後精靈會再自動續簽。",
+                            "It works until {date}. OpenShip will re-sign it again before then."
                         ),
                     );
                     update_list(app, |l| apps::upsert(l, fresh));
@@ -175,12 +177,16 @@ pub async fn check_once(app: &AppHandle, force: bool) -> usize {
             let reason = if reachable {
                 item.last_error.clone().unwrap_or_default()
             } else {
-                "請讓 iPhone 跟這台電腦連同一個 Wi‑Fi，或用 USB 線接上，精靈會自動續簽。".into()
+                tr!(
+                    "請讓 iPhone 跟這台電腦連同一個 Wi‑Fi，或用 USB 線接上，精靈會自動續簽。",
+                    "Put your iPhone on the same Wi‑Fi as this PC, or plug it in, and OpenShip will re-sign it."
+                )
             };
+            let (name, date) = (&item.name, date_text(item.expires_at()));
             notify(
                 app,
-                &format!("{} 快到期了", item.name),
-                &format!("{} 到期。{reason}", date_text(item.expires_at())),
+                &tr!("{name} 快到期了", "{name} is about to expire"),
+                &tr!("{date} 到期。{reason}", "Expires {date}. {reason}"),
             );
         }
         let snapshot = item.clone();
@@ -194,6 +200,13 @@ pub async fn check_once(app: &AppHandle, force: bool) -> usize {
         });
     }
     done
+}
+
+fn not_found() -> String {
+    tr!(
+        "找不到 iPhone。請讓手機跟這台電腦連同一個 Wi‑Fi，或用 USB 線接上。",
+        "Can't find the iPhone. Put it on the same Wi‑Fi as this PC, or plug it in with USB."
+    )
 }
 
 fn friendly(e: &InstallError) -> String {
@@ -211,14 +224,52 @@ pub fn spawn_scheduler(app: AppHandle) {
     });
 }
 
+/// 右下角選單的項目，切換語言時要改文字。
+struct TrayMenu {
+    open: MenuItem<tauri::Wry>,
+    refresh: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+fn tray_texts() -> [String; 4] {
+    [
+        tr!("開啟 OpenShip", "Open OpenShip"),
+        tr!("立即續簽", "Re-sign now"),
+        tr!("結束（不再自動續簽）", "Quit (stops auto re-signing)"),
+        tr!(
+            "OpenShip：自動續簽 iPhone app",
+            "OpenShip: keeps your iPhone apps signed"
+        ),
+    ]
+}
+
+/// 切換語言後，把右下角選單和提示換成新的語言。
+pub fn retitle_tray(app: &AppHandle) {
+    let [open, refresh, quit, tooltip] = tray_texts();
+    if let Some(menu) = app.try_state::<TrayMenu>() {
+        let _ = menu.open.set_text(open);
+        let _ = menu.refresh.set_text(refresh);
+        let _ = menu.quit.set_text(quit);
+    }
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_tooltip(Some(tooltip));
+    }
+}
+
 /// 右下角的圖示：點一下打開視窗，右鍵有選單。
 pub fn build_tray(app: &tauri::App) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "開啟 OpenShip", true, None::<&str>)?;
-    let refresh = MenuItem::with_id(app, "refresh", "立即續簽", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "結束（不再自動續簽）", true, None::<&str>)?;
+    let [open_text, refresh_text, quit_text, tooltip] = tray_texts();
+    let open = MenuItem::with_id(app, "open", open_text, true, None::<&str>)?;
+    let refresh = MenuItem::with_id(app, "refresh", refresh_text, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", quit_text, true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &refresh, &quit])?;
+    app.manage(TrayMenu {
+        open: open.clone(),
+        refresh: refresh.clone(),
+        quit: quit.clone(),
+    });
     let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("OpenShip：自動續簽 iPhone app")
+        .tooltip(tooltip)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -230,8 +281,8 @@ pub fn build_tray(app: &tauri::App) -> tauri::Result<()> {
                     if n == 0 {
                         notify(
                             &app,
-                            "沒有續簽任何 app",
-                            "找不到 iPhone。請讓手機跟這台電腦連同一個 Wi‑Fi，或用 USB 線接上。",
+                            &tr!("沒有續簽任何 app", "No apps were re-signed"),
+                            &not_found(),
                         );
                     }
                 });
@@ -306,12 +357,14 @@ pub async fn refresh_app(
     let list = load_list(&app);
     let item = apps::find(&list, &udid, &bundle_id)
         .cloned()
-        .ok_or_else(|| InstallError::new("other", "清單裡沒有這個 app"))?;
+        .ok_or_else(|| {
+            InstallError::new(
+                "other",
+                tr!("清單裡沒有這個 app", "This app isn't in the list"),
+            )
+        })?;
     if !connected_udids().await.contains(&udid) {
-        return Err(InstallError::new(
-            "device",
-            "找不到這支 iPhone。請讓手機跟這台電腦連同一個 Wi‑Fi，或用 USB 線接上。",
-        ));
+        return Err(InstallError::new("device", not_found()));
     }
     let mut guard = sideload::ensure_loader(&app, &state).await?;
     let loader = guard.as_mut().expect("ensure_loader 一定會放 loader");

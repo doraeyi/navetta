@@ -8,172 +8,180 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
+    <!-- 有 data-i18n 的元素，內容會在啟動和切換語言時換成 i18n.js 裡的字串 -->
     <aside>
       <div class="brand">
         <img src="logo.svg" alt="" />
         <div>
           <h1>OpenShip</h1>
-          <p class="tagline">把 app 裝進 iPhone<br />到期前自動續簽</p>
+          <p class="tagline" data-i18n="brand.tagline">把 app 裝進 iPhone<br />到期前自動續簽</p>
         </div>
       </div>
       <ol id="steps"></ol>
       <div class="home-side" id="home-side" hidden>
         <div class="side-status" id="side-status">
-          <strong><span class="dot on"></span><span id="side-title">自動續簽運作中</span></strong>
-          <p id="side-text">電腦開著、iPhone 連同一個 Wi‑Fi 就會自動續簽。</p>
+          <strong><span class="dot on"></span><span id="side-title"></span></strong>
+          <p id="side-text"></p>
         </div>
       </div>
-      <p class="privacy">Apple ID 只會送到 Apple 的登入伺服器。勾選「記住」時密碼存在 Windows 的認證管理員，只用來自動續簽。</p>
+      <p class="privacy" data-i18n="side.privacy"></p>
+      <label class="language">
+        <span data-i18n="side.language">語言</span>
+        <select id="language">
+          <option value="zh-TW">繁體中文</option>
+          <option value="en">English</option>
+        </select>
+      </label>
       <div class="update">
-        <p id="update-status">正在檢查更新…</p>
+        <p id="update-status"></p>
         <div class="actions">
-          <button type="button" id="update-install" hidden>立即更新</button>
-          <button type="button" id="update-check" class="secondary">立即檢查</button>
+          <button type="button" id="update-install" hidden data-i18n="update.install"></button>
+          <button type="button" id="update-check" class="secondary" data-i18n="update.check"></button>
         </div>
       </div>
     </aside>
 
     <main>
       <section data-view="home" hidden>
-        <h2>我的 app</h2>
-        <p>關掉視窗後精靈會留在右下角。iPhone 跟電腦連同一個 Wi‑Fi（或接著 USB）時，app 到期前會自動重新簽名。</p>
+        <h2 data-i18n="home.title"></h2>
+        <p data-i18n="home.intro"></p>
         <ul id="app-list" class="apps"></ul>
         <div class="status" id="home-status"></div>
         <div class="actions">
-          <button type="button" id="home-add">＋ 安裝其他 app</button>
+          <button type="button" id="home-add" data-i18n="home.add"></button>
         </div>
         <div class="settings">
           <label class="toggle">
-            <span>開機時自動在背景執行<br /><span class="hint">關掉的話，app 就不會自動續簽</span></span>
+            <span data-i18n="home.autostart"></span>
             <input type="checkbox" id="autostart" />
           </label>
           <div class="account">
             <p class="hint" id="home-account"></p>
-            <button type="button" id="home-logout" class="secondary" hidden>登出</button>
+            <button type="button" id="home-logout" class="secondary" hidden data-i18n="home.logout"></button>
           </div>
         </div>
       </section>
 
       <section data-step="env" hidden>
-        <h2>檢查電腦環境</h2>
-        <p>Windows 需要 Apple 的裝置驅動程式，才能跟 iPhone 溝通。安裝 Microsoft Store 的「Apple 裝置」app 或 iTunes 其中一個即可。</p>
-        <div class="status" id="env-status">檢查中…</div>
+        <h2 data-i18n="step.env"></h2>
+        <p data-i18n="env.intro"></p>
+        <div class="status" id="env-status"></div>
         <div class="actions">
-          <button type="button" data-link="apple-devices">安裝「Apple 裝置」</button>
-          <button type="button" data-link="itunes" class="secondary">改裝 iTunes</button>
-          <button type="button" id="env-retry" class="secondary">重新檢查</button>
+          <button type="button" data-link="apple-devices" data-i18n="env.appleDevices"></button>
+          <button type="button" data-link="itunes" class="secondary" data-i18n="env.itunes"></button>
+          <button type="button" id="env-retry" class="secondary" data-i18n="env.retry"></button>
         </div>
       </section>
 
       <section data-step="device" hidden>
-        <h2>連接 iPhone</h2>
+        <h2 data-i18n="step.device"></h2>
         <ol class="howto">
-          <li>用 USB 線把 iPhone 接到電腦，並解鎖手機。</li>
-          <li>手機跳出「要信任這部電腦嗎？」時按<strong>信任</strong>，再輸入手機密碼。</li>
-          <li>下面出現「已信任」就可以繼續。</li>
+          <li data-i18n="device.howto1"></li>
+          <li data-i18n="device.howto2"></li>
+          <li data-i18n="device.howto3"></li>
         </ol>
-        <p class="hint">第一次一定要接線。裝好之後，手機跟電腦連同一個 Wi‑Fi 就能自動續簽，不必再接線。</p>
+        <p class="hint" data-i18n="device.wifiHint"></p>
         <ul id="device-list" class="devices"></ul>
-        <p class="hint" id="device-hint">正在尋找裝置…</p>
+        <p class="hint" id="device-hint"></p>
       </section>
 
       <section data-step="account" hidden>
-        <h2>登入 Apple ID</h2>
-        <p>Apple 規定 iPhone 上的 app 一定要簽名。免費簽名要用你自己的 Apple ID 向 Apple 申請，所以需要登入。</p>
+        <h2 data-i18n="step.account"></h2>
+        <p data-i18n="account.intro"></p>
         <div id="saved-login" class="panel" hidden>
-          <p>已記住 <strong id="saved-email"></strong></p>
+          <p><span data-i18n="account.saved"></span> <strong id="saved-email"></strong></p>
           <div class="actions">
-            <button type="button" id="saved-use">用這個帳號繼續</button>
-            <button type="button" id="saved-other" class="secondary">換別的帳號</button>
+            <button type="button" id="saved-use" data-i18n="account.useSaved"></button>
+            <button type="button" id="saved-other" class="secondary" data-i18n="account.other"></button>
           </div>
         </div>
         <form id="login-form" autocomplete="off">
           <label for="apple-id">Apple ID</label>
           <input id="apple-id" type="email" placeholder="name@example.com" spellcheck="false" required />
-          <label for="apple-password">密碼</label>
+          <label for="apple-password" data-i18n="account.password"></label>
           <input id="apple-password" type="password" required />
           <label class="toggle">
             <input type="checkbox" id="remember" checked />
-            <span>記住帳號，讓精靈在 app 到期前自動續簽（密碼存在 Windows 的認證管理員）</span>
+            <span data-i18n="account.remember"></span>
           </label>
           <div class="actions">
-            <button type="submit" id="login-submit">登入</button>
+            <button type="submit" id="login-submit" data-i18n="account.submit"></button>
           </div>
         </form>
         <div class="status" id="login-status"></div>
         <details>
-          <summary>用主要的 Apple ID 安全嗎？</summary>
-          <p>密碼只會送到 Apple。簽名只用到帳號的免費開發者身分，不影響 iCloud、照片或購買紀錄。</p>
-          <p>如果想更保險，可以另外申請一個 Apple ID 專門拿來簽名，這個帳號不需要登入在手機上。</p>
+          <summary data-i18n="account.faq"></summary>
+          <p data-i18n="account.faq1"></p>
+          <p data-i18n="account.faq2"></p>
         </details>
       </section>
 
       <section data-step="app" hidden>
-        <h2>選擇 app</h2>
-        <p>打開開發者給你的 app 下載頁，複製網址列的網址貼到這裡。</p>
+        <h2 data-i18n="step.app"></h2>
+        <p data-i18n="source.intro"></p>
         <div class="row">
           <input id="source-url" type="text" inputmode="url" placeholder="https://user.github.io/app/" spellcheck="false" />
-          <button type="button" id="source-load">讀取</button>
+          <button type="button" id="source-load" data-i18n="source.load"></button>
         </div>
         <div class="status" id="source-status"></div>
         <ul id="source-apps" class="apps choose"></ul>
       </section>
 
       <section data-step="install" hidden>
-        <h2>安裝 <span id="install-name">app</span></h2>
-        <p>按下安裝後，精靈會自動完成下面幾件事，過程中請保持 iPhone 連接並解鎖。</p>
+        <h2><span data-i18n="install.title"></span> <span id="install-name">app</span></h2>
+        <p data-i18n="install.intro"></p>
         <ol id="install-steps" class="progress"></ol>
         <div class="actions">
-          <button type="button" id="install-start">安裝</button>
+          <button type="button" id="install-start"></button>
         </div>
         <div class="status" id="install-status"></div>
       </section>
 
       <section data-step="phone" hidden>
-        <h2>手機上的設定</h2>
-        <p>這幾項 Apple 規定只能在手機上自己按，只要做一次。</p>
+        <h2 data-i18n="step.phone"></h2>
+        <p data-i18n="phone.intro"></p>
         <ol class="howto">
           <li id="devmode-item">
-            <strong>開啟開發者模式</strong>：打開「設定」→「隱私權與安全性」→「開發者模式」，開啟後依指示重新開機。
+            <span data-i18n="phone.devmode"></span>
             <div class="status" id="devmode-status"></div>
             <div class="actions" id="devmode-actions">
-              <button type="button" id="devmode-reveal" class="secondary">設定裡找不到這個選項</button>
+              <button type="button" id="devmode-reveal" class="secondary" data-i18n="phone.reveal"></button>
             </div>
           </li>
-          <li><strong>信任開發者</strong>：打開「設定」→「一般」→「VPN 與裝置管理」，點你的 Apple ID，按「信任」。</li>
-          <li><strong>打開 app</strong>：回到主畫面點 app 圖示，就可以開始用了。</li>
+          <li data-i18n="phone.trust"></li>
+          <li data-i18n="phone.open"></li>
         </ol>
-        <p class="done">完成後按「完成」。之後精靈會在右下角幫你自動續簽。</p>
+        <p class="done" data-i18n="phone.done"></p>
       </section>
 
       <nav id="wizard-nav">
-        <button type="button" id="back" class="secondary">上一步</button>
-        <button type="button" id="next">下一步</button>
+        <button type="button" id="back" class="secondary"></button>
+        <button type="button" id="next"></button>
       </nav>
     </main>
 
     <div id="tfa" class="modal" hidden>
       <div class="panel">
-        <p><strong>輸入雙重驗證碼</strong>：Apple 已傳送 6 位數驗證碼到你的其他 Apple 裝置。</p>
+        <p data-i18n="tfa.prompt"></p>
         <p class="warn" id="tfa-error" hidden></p>
         <div class="row">
           <input id="tfa-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
-          <button type="button" id="tfa-submit">送出</button>
+          <button type="button" id="tfa-submit" data-i18n="tfa.submit"></button>
         </div>
         <div class="actions" id="tfa-sms"></div>
         <div class="actions">
-          <button type="button" id="tfa-cancel" class="secondary">取消登入</button>
+          <button type="button" id="tfa-cancel" class="secondary" data-i18n="tfa.cancel"></button>
         </div>
       </div>
     </div>
 
     <div id="certs" class="modal" hidden>
       <div class="panel">
-        <p><strong>簽名憑證已達上限</strong>：免費 Apple ID 最多只能有 2 張簽名憑證，需要撤銷舊的才能建立新的。用舊憑證簽的 app 會失效，之後重新安裝即可。</p>
+        <p data-i18n="certs.prompt"></p>
         <ul id="certs-list" class="checklist"></ul>
         <div class="actions">
-          <button type="button" id="certs-revoke">撤銷勾選的憑證並繼續</button>
-          <button type="button" id="certs-cancel" class="secondary">取消</button>
+          <button type="button" id="certs-revoke" data-i18n="certs.revoke"></button>
+          <button type="button" id="certs-cancel" class="secondary" data-i18n="certs.cancel"></button>
         </div>
       </div>
     </div>

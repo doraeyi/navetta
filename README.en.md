@@ -20,7 +20,7 @@
   <a href="README.md">繁體中文</a> · <strong>English</strong> · Docs: <a href="https://doraeyi.github.io/openship/en/">English</a> · <a href="https://doraeyi.github.io/openship/zh-TW/">繁體中文</a>
 </p>
 
-> **Status: v0.2, early release.** The release pipeline is built end to end in CI with a sample app, and iPhone installs work on real devices. Automatic re-signing over Wi‑Fi is still being tested. The Windows installer's interface is currently Traditional Chinese only. Feedback and bug reports are welcome.
+> **Status: v0.2, early release.** The release pipeline is built end to end in CI with a sample app, and iPhone installs work on real devices. Automatic re-signing over Wi‑Fi is still being tested. Feedback and bug reports are welcome.
 
 ---
 
@@ -74,7 +74,7 @@ Also included:
 - **Release history**: `apps.json` and the download page list past versions and their release notes.
 - **Pre-release checks**: `openship validate` compares the bundle id in your config with the native projects, so users don't silently stop receiving updates.
 - **Expiry reminder**: the sample app shows a reminder screen before its signature expires.
-- **English and Chinese**: the download page follows the language in `openship.yaml`, and the docs site is available in both.
+- **English and Chinese**: the download page follows the language in `openship.yaml`, the docs site is available in both, and the installer follows the Windows display language (switchable in the sidebar).
 
 ## How it works
 

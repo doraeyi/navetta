@@ -101,6 +101,12 @@ aside {
 .side-status p { margin: 4px 0 0; color: var(--muted); }
 
 .privacy { font-size: 0.75rem; color: var(--muted); margin: 0; line-height: 1.5; }
+.language { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--muted); }
+.language select {
+  font: inherit; color: var(--text); background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; cursor: pointer;
+}
+.language select:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
 .update { padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); }
 .update p { margin: 0; }
 .update .actions { margin: 8px 0 0; gap: 6px; }
