@@ -20,7 +20,7 @@
   <a href="README.md">繁體中文</a> · <strong>English</strong> · Docs: <a href="https://doraeyi.github.io/openship/en/">English</a> · <a href="https://doraeyi.github.io/openship/zh-TW/">繁體中文</a>
 </p>
 
-> **Status: v0.2, early release.** The release pipeline is built end to end in CI with a sample app, and iPhone installs work on real devices. Automatic re-signing over Wi‑Fi is still being tested. Feedback and bug reports are welcome.
+> **Status: v0.3, early release.** The release pipeline is built end to end in CI with a sample app, and iPhone installs work on real devices. Automatic re-signing over Wi‑Fi and developer signing are still being tested. Feedback and bug reports are welcome.
 
 ---
 
