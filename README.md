@@ -29,7 +29,7 @@ OpenShip 讓你在 Windows 上用一份 Flutter 程式碼，推一個 Git tag，
 - **版本號自動同步**：tag 的版本會寫進 `pubspec.yaml`、`Info.plist` 與 `build.gradle`，build number 由版本號推算。
 - **保留歷史版本**：`apps.json` 與下載頁會列出過去的版本與更新說明。
 - **發布前檢查**：`openship validate` 會比對設定檔與原生專案的 bundle id，避免用戶收不到更新。
-- **iPhone 用戶的安裝精靈**：Windows 安裝程式一步步帶用戶裝好 SideStore，並產生配對檔。
+- **iPhone 用戶的一鍵安裝精靈**：接上 iPhone、登入 Apple ID，按一下就裝好 SideStore 並放好配對檔，手機上需要手動按的設定也會一步步帶著做。
 - **簽名到期提醒**：範例 app 內建 SideStore 簽名到期前的提醒畫面。
 
 ## 運作方式
@@ -201,10 +201,14 @@ bash scripts/e2e-publish.sh                # 用假的 IPA 模擬連續發布兩
 
 OpenShip 只使用 Apple 與 Google 允許的機制：
 
-- 不保存、代理或轉送任何人的 Apple ID 帳號密碼
+- 不保存、代理或轉送任何人的 Apple ID 帳號密碼：安裝精靈在用戶自己的電腦上直接向 Apple 登入，不經過任何 OpenShip 伺服器
 - 不使用企業憑證、系統漏洞或越獄
 - 不在 repo 或安裝程式中打包 Xcode、iOS SDK 或 Apple 韌體
 - 不提供集中式的商店：每個 app 由它的開發者負責，下載頁會顯示原始碼與 commit
+
+## 致謝
+
+安裝精靈的簽名與安裝流程參考 [iloader](https://github.com/nab138/iloader)，並使用 [isideload](https://github.com/nab138/isideload) 與 [idevice](https://github.com/jkcoxson/idevice)，皆為 MIT 授權。
 
 ## 參與貢獻
 

@@ -93,3 +93,17 @@ figcaption { color: var(--muted); font-size: 0.9rem; }
 details { margin-top: 12px; }
 summary { cursor: pointer; color: var(--muted); }
 nav { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+.panel { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--tint); border-radius: 8px; background: var(--card); }
+.panel p { margin: 0 0 8px; }
+.progress { list-style: none; padding: 0; }
+.progress li { padding: 6px 0 6px 28px; position: relative; color: var(--muted); }
+.progress li::before { content: '○'; position: absolute; left: 4px; }
+.progress li.current { color: var(--text); font-weight: 600; }
+.progress li.current::before { content: '◐'; color: var(--tint); }
+.progress li.done { color: var(--text); }
+.progress li.done::before { content: '✓'; color: var(--ok); }
+.checklist { list-style: none; padding: 0; }
+.checklist label { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 4px 0; }
+.howto .status { margin: 6px 0; }
+.howto .actions { margin: 6px 0; }
+.status { white-space: pre-line; }

@@ -27,7 +27,7 @@ OpenShip 讓只有 Windows 的個人開發者，用一份 Flutter 程式碼、�
 
 ## OpenShip 不做的事
 
-- 不保存、代理或轉送任何人的 Apple ID 帳密
+- 不保存、代理或轉送任何人的 Apple ID 帳密（安裝精靈在用戶自己的電腦上直接向 Apple 登入）
 - 不使用企業憑證、系統漏洞或越獄
 - 不散佈 Xcode、iOS SDK 等 Apple 檔案
 - 不支援付費 app 或內購：這類需求請走 App Store

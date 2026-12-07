@@ -19,7 +19,7 @@ The signature has probably expired. Open SideStore → My Apps → refresh, then
 
 1. Is SideStore's VPN app running?
 2. Is the phone online?
-3. Is the pairing file still valid? After an iOS update or resetting trust, create a new one with the installer.
+3. Is the pairing file still valid? After an iOS update or resetting trust, reinstall SideStore with the installer to put a fresh one in place.
 
 ## "Untrusted developer"
 

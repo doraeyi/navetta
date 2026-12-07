@@ -27,7 +27,7 @@ No Mac and no US$99/year Apple membership required.
 
 ## What OpenShip never does
 
-- Store, proxy or forward anyone's Apple ID credentials
+- Store, proxy or forward anyone's Apple ID credentials (the installer signs in to Apple directly from the user's own PC)
 - Use enterprise certificates, exploits or jailbreaks
 - Redistribute Xcode, the iOS SDK or any other Apple files
 - Support paid apps or in-app purchases; use the App Store for those

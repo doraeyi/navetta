@@ -1,13 +1,12 @@
-//! OpenShip 安裝精靈：帶 iPhone 用戶完成第一次安裝 SideStore 的準備工作。
+//! OpenShip 安裝精靈：接上 iPhone、登入 Apple ID，一鍵裝好 SideStore 並加入開發者的 app 來源。
 //!
-//! 精靈只做三件事：檢查 Apple 裝置服務、產生配對檔、把開發者的 source 交給 SideStore。
-//! 真正的簽名與 Apple ID 登入都在 SideStore 官方流程裡完成，精靈從頭到尾不碰帳密。
+//! 檢查環境、列出裝置、產生 source QR code 在這個檔案；
+//! 登入 Apple ID、簽名安裝 SideStore、放配對檔在 `sideload.rs`。
 
-use std::path::PathBuf;
+mod sideload;
 
-use openship_core::{pairing, site::encode_component, usbmuxd};
+use openship_core::{site::encode_component, usbmuxd};
 use serde::Serialize;
-use tauri::Manager;
 use tauri_plugin_opener::OpenerExt;
 
 #[derive(Serialize)]
@@ -27,12 +26,6 @@ struct DeviceView {
 }
 
 #[derive(Serialize)]
-struct PairingResult {
-    path: String,
-    file_name: String,
-}
-
-#[derive(Serialize)]
 struct SourceQr {
     svg: String,
     sidestore_link: String,
@@ -44,8 +37,6 @@ fn link_for(key: &str) -> Option<&'static str> {
         // Microsoft Store 的「Apple 裝置」app
         "apple-devices" => "ms-windows-store://pdp/?ProductId=9NP83LWLPZ9K",
         "itunes" => "https://www.apple.com/itunes/",
-        "sidestore" => "https://sidestore.io/",
-        "guide" => "https://doraeyi.github.io/openship/zh-TW/user/install-sidestore/",
         _ => return None,
     })
 }
@@ -132,42 +123,6 @@ async fn devices() -> Result<Vec<DeviceView>, String> {
     .map_err(|e| e.to_string())?
 }
 
-fn pairing_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let docs = app.path().document_dir().map_err(|e| e.to_string())?;
-    Ok(docs.join("OpenShip"))
-}
-
-#[tauri::command]
-async fn create_pairing_file(app: tauri::AppHandle, udid: String) -> Result<PairingResult, String> {
-    let dir = pairing_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let record = usbmuxd::read_pair_record(&udid)
-            .map_err(|e| e.to_string())?
-            .ok_or("這台電腦還沒被手機信任。請解鎖 iPhone，在「要信任這部電腦嗎？」按「信任」並輸入密碼")?;
-        let bytes = pairing::make_pairing_file(&record, &udid).map_err(|e| e.to_string())?;
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let file_name = pairing::file_name(&udid);
-        let path = dir.join(&file_name);
-        std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
-        Ok(PairingResult { path: path.display().to_string(), file_name })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn reveal_pairing_file(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    // 只允許打開我們自己存配對檔的資料夾
-    let dir = pairing_dir(&app)?;
-    let p = PathBuf::from(&path);
-    if p.parent() != Some(dir.as_path()) {
-        return Err("只能開啟 OpenShip 配對檔所在的資料夾".into());
-    }
-    app.opener()
-        .reveal_item_in_dir(p)
-        .map_err(|e| e.to_string())
-}
-
 #[tauri::command]
 fn open_link(app: tauri::AppHandle, key: String) -> Result<(), String> {
     let url = link_for(&key).ok_or("不認得的連結")?;
@@ -194,14 +149,20 @@ fn source_qr(url: String) -> Result<SourceQr, String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(sideload::InstallState::default())
         .invoke_handler(tauri::generate_handler![
             environment,
             devices,
-            create_pairing_file,
-            reveal_pairing_file,
             open_link,
             initial_source,
-            source_qr
+            source_qr,
+            sideload::apple_login,
+            sideload::apple_logout,
+            sideload::answer_two_factor,
+            sideload::answer_max_certs,
+            sideload::install_sidestore,
+            sideload::developer_mode,
+            sideload::reveal_developer_mode
         ])
         .run(tauri::generate_context!())
         .expect("OpenShip 安裝精靈啟動失敗");
@@ -255,7 +216,7 @@ mod tests {
 
     #[test]
     fn only_known_links_open() {
-        assert!(link_for("sidestore").unwrap().starts_with("https://"));
+        assert!(link_for("itunes").unwrap().starts_with("https://"));
         assert!(link_for("https://evil.example").is_none());
     }
 }

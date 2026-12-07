@@ -1,11 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STEPS, canContinue, describeDevice, pickDevice, developerModeNeeded } from '../src/wizard.js';
+import {
+  STEPS,
+  canContinue,
+  describeDevice,
+  pickDevice,
+  developerModeNeeded,
+  installStepStates,
+  smsOptions,
+  cleanCode,
+} from '../src/wizard.js';
 
 const phone = (udid, trusted, extra = {}) => ({ udid, trusted, connection: 'USB', name: '', ios_version: '', ...extra });
 
 test('步驟順序與文件一致', () => {
-  assert.deepEqual(STEPS.map((s) => s.id), ['env', 'device', 'pair', 'sidestore', 'developer', 'source']);
+  assert.deepEqual(STEPS.map((s) => s.id), ['env', 'device', 'account', 'install', 'phone', 'source']);
 });
 
 test('每一步的放行條件', () => {
@@ -15,9 +24,11 @@ test('每一步的放行條件', () => {
   assert.equal(canContinue('device', { devices, selected: 'A' }), false);
   assert.equal(canContinue('device', { devices, selected: 'B' }), true);
   assert.equal(canContinue('device', { devices, selected: null }), false);
-  assert.equal(canContinue('pair', { pairingPath: null }), false);
-  assert.equal(canContinue('pair', { pairingPath: 'C:/x' }), true);
-  assert.equal(canContinue('sidestore', {}), true);
+  assert.equal(canContinue('account', { account: null }), false);
+  assert.equal(canContinue('account', { account: 'a@b.c' }), true);
+  assert.equal(canContinue('install', { installed: false }), false);
+  assert.equal(canContinue('install', { installed: true }), true);
+  assert.equal(canContinue('phone', {}), true);
 });
 
 test('自動選裝置', () => {
@@ -37,4 +48,22 @@ test('開發者模式只在 iOS 16 以上需要', () => {
   assert.equal(developerModeNeeded('15.7'), false);
   assert.equal(developerModeNeeded('16.0'), true);
   assert.equal(developerModeNeeded(''), true);
+});
+
+test('安裝進度', () => {
+  assert.deepEqual(installStepStates(null), ['todo', 'todo', 'todo', 'todo']);
+  assert.deepEqual(installStepStates('pairing'), ['done', 'current', 'todo', 'todo']);
+  assert.deepEqual(installStepStates('place'), ['done', 'done', 'done', 'current']);
+  assert.deepEqual(installStepStates('done'), ['done', 'done', 'done', 'done']);
+});
+
+test('簡訊驗證選項', () => {
+  assert.deepEqual(smsOptions({ numbers: [{ id: 1, lastTwoDigits: '12' }] }), [{ id: 1, label: '改傳簡訊到 ••12' }]);
+  assert.deepEqual(smsOptions(null), []);
+});
+
+test('驗證碼只留 6 位數字', () => {
+  assert.equal(cleanCode(' 123 456 '), '123456');
+  assert.equal(cleanCode('12345678'), '123456');
+  assert.equal(cleanCode(undefined), '');
 });

@@ -3,9 +3,9 @@
 export const STEPS = [
   { id: 'env', title: '檢查電腦環境' },
   { id: 'device', title: '連接 iPhone' },
-  { id: 'pair', title: '產生配對檔' },
-  { id: 'sidestore', title: '安裝 SideStore' },
-  { id: 'developer', title: '開啟開發者模式' },
+  { id: 'account', title: '登入 Apple ID' },
+  { id: 'install', title: '安裝 SideStore' },
+  { id: 'phone', title: '手機上的設定' },
   { id: 'source', title: '加入 app 來源' },
 ];
 
@@ -16,8 +16,10 @@ export function canContinue(stepId, state) {
       return state.serviceOk === true;
     case 'device':
       return Boolean(state.selected && state.devices.some((d) => d.udid === state.selected && d.trusted));
-    case 'pair':
-      return Boolean(state.pairingPath);
+    case 'account':
+      return Boolean(state.account);
+    case 'install':
+      return state.installed === true;
     default:
       return true;
   }
@@ -42,4 +44,32 @@ export function pickDevice(devices, current) {
 export function developerModeNeeded(iosVersion) {
   const major = Number.parseInt(String(iosVersion || '').split('.')[0], 10);
   return Number.isNaN(major) ? true : major >= 16;
+}
+
+/** 安裝 SideStore 的進度步驟，順序跟 Rust 端送出的 step 一致。 */
+export const INSTALL_STEPS = [
+  { id: 'download', title: '下載最新版 SideStore' },
+  { id: 'pairing', title: '跟 iPhone 建立配對' },
+  { id: 'install', title: '用你的 Apple ID 簽名並安裝' },
+  { id: 'place', title: '把配對檔放進 SideStore' },
+];
+
+/** 依目前進行到哪一步，回傳每一步的狀態：done / current / todo。 */
+export function installStepStates(current) {
+  if (current === 'done') return INSTALL_STEPS.map(() => 'done');
+  const at = INSTALL_STEPS.findIndex((s) => s.id === current);
+  return INSTALL_STEPS.map((_, i) => (at < 0 ? 'todo' : i < at ? 'done' : i === at ? 'current' : 'todo'));
+}
+
+/** 雙重驗證時可以改傳簡訊的電話，顯示成「改傳簡訊到 ••12」。 */
+export function smsOptions(params) {
+  return (params?.numbers ?? []).map((n) => ({
+    id: n.id,
+    label: `改傳簡訊到 ••${n.lastTwoDigits ?? ''}`,
+  }));
+}
+
+/** 驗證碼只留數字，Apple 的驗證碼是 6 碼。 */
+export function cleanCode(text) {
+  return String(text ?? '').replace(/\D/g, '').slice(0, 6);
 }
