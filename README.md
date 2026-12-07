@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  文件：<a href="https://doraeyi.github.io/openship/zh-TW/">繁體中文</a> · <a href="https://doraeyi.github.io/openship/en/">English</a>
+  <strong>繁體中文</strong> · <a href="README.en.md">English</a> · 文件：<a href="https://doraeyi.github.io/openship/zh-TW/">繁體中文</a> · <a href="https://doraeyi.github.io/openship/en/">English</a>
 </p>
 
 > **狀態：v0.2，早期版本。** 發布流程已在 CI 上用範例 app 完整編譯過，iPhone 安裝已在真機上裝成功；Wi‑Fi 自動續簽還在實測中。歡迎試用並回報問題。
