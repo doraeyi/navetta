@@ -9,9 +9,20 @@
   </head>
   <body>
     <aside>
-      <h1>OpenShip</h1>
-      <p class="tagline">把 app 裝進 iPhone，到期前自動續簽</p>
+      <div class="brand">
+        <img src="logo.svg" alt="" />
+        <div>
+          <h1>OpenShip</h1>
+          <p class="tagline">把 app 裝進 iPhone<br />到期前自動續簽</p>
+        </div>
+      </div>
       <ol id="steps"></ol>
+      <div class="home-side" id="home-side" hidden>
+        <div class="side-status" id="side-status">
+          <strong><span class="dot on"></span><span id="side-title">自動續簽運作中</span></strong>
+          <p id="side-text">電腦開著、iPhone 連同一個 Wi‑Fi 就會自動續簽。</p>
+        </div>
+      </div>
       <p class="privacy">Apple ID 只會送到 Apple 的登入伺服器。勾選「記住」時密碼存在 Windows 的認證管理員，只用來自動續簽。</p>
       <div class="update">
         <p id="update-status">正在檢查更新…</p>
@@ -25,17 +36,21 @@
     <main>
       <section data-view="home" hidden>
         <h2>我的 app</h2>
-        <p>精靈會在右下角繼續執行。只要電腦開著、iPhone 跟電腦連同一個 Wi‑Fi（或接著 USB），app 到期前就會自動重新簽名，你不用做任何事。</p>
+        <p>關掉視窗後精靈會留在右下角。iPhone 跟電腦連同一個 Wi‑Fi（或接著 USB）時，app 到期前會自動重新簽名。</p>
         <ul id="app-list" class="apps"></ul>
         <div class="status" id="home-status"></div>
-        <label class="toggle">
-          <input type="checkbox" id="autostart" />
-          <span>開機時自動在背景執行（關掉就不會自動續簽）</span>
-        </label>
-        <p class="hint" id="home-account"></p>
         <div class="actions">
-          <button type="button" id="home-add">安裝其他 app</button>
-          <button type="button" id="home-logout" class="secondary" hidden>登出並停止自動續簽</button>
+          <button type="button" id="home-add">＋ 安裝其他 app</button>
+        </div>
+        <div class="settings">
+          <label class="toggle">
+            <span>開機時自動在背景執行<br /><span class="hint">關掉的話，app 就不會自動續簽</span></span>
+            <input type="checkbox" id="autostart" />
+          </label>
+          <div class="account">
+            <p class="hint" id="home-account"></p>
+            <button type="button" id="home-logout" class="secondary" hidden>登出</button>
+          </div>
         </div>
       </section>
 

@@ -14,6 +14,8 @@ import {
   expiryState,
   expiryText,
   sizeText,
+  daysLeft,
+  lifePercent,
 } from '../src/wizard.js';
 
 const phone = (udid, trusted, extra = {}) => ({ udid, trusted, connection: 'USB', name: '', ios_version: '', ...extra });
@@ -94,8 +96,21 @@ test('到期狀態與文字', () => {
   assert.equal(expiryState(exp, 8 * DAY), 'soon');
   assert.equal(expiryState(exp, exp), 'expired');
   assert.match(expiryText(exp, 5 * DAY), /^還有 5 天到期（\d+\/\d+）$/);
-  assert.match(expiryText(exp, exp - 3600), /^今天到期/);
+  assert.match(expiryText(exp, exp - 3600), /^剩不到 1 天/);
   assert.match(expiryText(exp, exp + 1), /過期/);
+});
+
+test('剩餘天數無條件進位，剛裝好是 7 天', () => {
+  const DAY = 86400;
+  assert.equal(daysLeft(7 * DAY, 0), 7);
+  assert.equal(daysLeft(7 * DAY, 60), 7);
+  assert.equal(daysLeft(7 * DAY, 0.8 * DAY), 7);
+  assert.equal(daysLeft(7 * DAY, 1.2 * DAY), 6);
+  assert.equal(daysLeft(7 * DAY, 8 * DAY), 0);
+  assert.match(expiryText(7 * DAY, 60), /^還有 7 天到期/);
+  assert.equal(lifePercent(7 * DAY, 0), 100);
+  assert.equal(lifePercent(7 * DAY, 3.5 * DAY), 50);
+  assert.equal(lifePercent(7 * DAY, 9 * DAY), 0);
 });
 
 test('檔案大小', () => {

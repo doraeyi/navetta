@@ -109,9 +109,18 @@ export function expiryState(expiresAt, now) {
 export function expiryText(expiresAt, now) {
   const left = expiresAt - now;
   if (left <= 0) return `已在 ${shortDate(expiresAt)} 過期，接上 iPhone 按「立即續簽」就能恢復`;
-  const days = Math.floor(left / DAY);
-  if (days === 0) return `今天到期（${shortDate(expiresAt)}）`;
-  return `還有 ${days} 天到期（${shortDate(expiresAt)}）`;
+  if (left < DAY) return `剩不到 1 天（${shortDate(expiresAt)} 到期）`;
+  return `還有 ${daysLeft(expiresAt, now)} 天到期（${shortDate(expiresAt)}）`;
+}
+
+/** 剩幾天，無條件進位：剛簽好是 7 天，剩 6.2 天也算 7 天。 */
+export function daysLeft(expiresAt, now) {
+  return Math.max(0, Math.ceil((expiresAt - now) / DAY));
+}
+
+/** 簽名效期還剩幾成（0–100），給進度條用。 */
+export function lifePercent(expiresAt, now) {
+  return Math.round(Math.min(1, Math.max(0, (expiresAt - now) / (7 * DAY))) * 100);
 }
 
 /** 檔案大小顯示成 MB。 */

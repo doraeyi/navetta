@@ -13,6 +13,7 @@ import {
   expiryState,
   expiryText,
   sizeText,
+  lifePercent,
 } from './wizard.js';
 
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
@@ -56,6 +57,7 @@ function render() {
   const home = state.view === 'home';
   const id = STEPS[state.step].id;
   $('#steps').hidden = home;
+  $('#home-side').hidden = !home;
   $('#steps').replaceChildren(
     ...STEPS.map((s, i) => el('li', i === state.step ? 'current' : i < state.step ? 'done' : '', s.title)),
   );
@@ -83,17 +85,32 @@ async function loadManaged() {
   renderManaged();
 }
 
+/** app 圖示：有網址就用圖片，載入失敗或沒有就顯示名字第一個字。 */
+function appIcon(name, url) {
+  const letter = el('div', 'app-icon', (name || '?').slice(0, 1));
+  if (!url) return letter;
+  const img = el('img', 'app-icon');
+  img.alt = '';
+  img.src = url;
+  img.addEventListener('error', () => img.replaceWith(letter));
+  return img;
+}
+
 function renderManaged() {
   const now = nowSec();
   $('#app-list').replaceChildren(
     ...state.managed.map((a) => {
       const li = el('li', `app ${expiryState(a.expires_at, now)}`);
       const info = el('div', 'info');
-      info.append(
-        el('strong', '', `${a.name} ${a.version}`),
-        el('span', 'meta', `${a.device_name} · ${a.connected ? '已連線' : '目前沒連上'}`),
-        el('span', 'expiry', expiryText(a.expires_at, now)),
-      );
+      const title = el('div', 'title');
+      title.append(el('strong', '', a.name), el('span', 'version', a.version));
+      const meta = el('span', 'meta');
+      meta.append(el('span', `dot ${a.connected ? 'on' : ''}`), document.createTextNode(`${a.device_name} · ${a.connected ? '已連線' : '目前沒連上'}`));
+      const life = el('div', 'life');
+      const bar = el('span');
+      bar.style.width = `${lifePercent(a.expires_at, now)}%`;
+      life.append(bar);
+      info.append(title, meta, el('span', 'expiry', expiryText(a.expires_at, now)), life);
       if (a.last_error) info.append(el('span', 'warn', `上次續簽失敗：${a.last_error}`));
       const busy = state.refreshing === `${a.udid}/${a.bundle_id}`;
       const actions = el('div', 'actions');
@@ -101,15 +118,28 @@ function renderManaged() {
       refresh.type = 'button';
       refresh.disabled = Boolean(state.refreshing);
       refresh.addEventListener('click', () => refreshApp(a));
-      const forget = el('button', 'secondary', '不再續簽');
+      const forget = el('button', 'ghost', '不再續簽');
       forget.type = 'button';
       forget.disabled = Boolean(state.refreshing);
       forget.addEventListener('click', () => forgetApp(a));
       actions.append(refresh, forget);
-      li.append(info, actions);
+      li.append(appIcon(a.name, a.icon_url), info, actions);
       return li;
     }),
   );
+}
+
+/** 側邊欄的自動續簽狀態。 */
+function renderSideStatus(autostart, saved) {
+  const on = autostart && saved;
+  $('#side-status').classList.toggle('off', !on);
+  $('#side-status .dot').classList.toggle('on', on);
+  $('#side-title').textContent = on ? '自動續簽運作中' : '自動續簽已暫停';
+  $('#side-text').textContent = on
+    ? '電腦開著、iPhone 連同一個 Wi‑Fi 就會自動續簽。'
+    : saved
+      ? '開機自動執行已關閉，記得在到期前打開精靈按「立即續簽」。'
+      : '沒有記住 Apple ID，到期前要自己登入續簽。';
 }
 
 async function refreshApp(a) {
@@ -137,12 +167,14 @@ async function forgetApp(a) {
 async function showHome() {
   state.view = 'home';
   await loadManaged();
-  $('#autostart').checked = await invoke('autostart_enabled').catch(() => false);
+  const autostart = await invoke('autostart_enabled').catch(() => false);
+  $('#autostart').checked = autostart;
   const saved = await invoke('saved_apple_id').catch(() => null);
   $('#home-account').textContent = saved
-    ? `自動續簽使用的 Apple ID：${saved}`
-    : '沒有記住 Apple ID，精靈無法自動續簽。按「安裝其他 app」重新登入並勾選「記住帳號」。';
+    ? `續簽用的 Apple ID：${saved}`
+    : '沒有記住 Apple ID。按「安裝其他 app」重新登入並勾選「記住帳號」，才能自動續簽。';
   $('#home-logout').hidden = !saved;
+  renderSideStatus(autostart, saved);
   render();
 }
 
@@ -294,8 +326,10 @@ function renderSourceApps(apps) {
       const li = el('li', 'app');
       li.dataset.bundle = a.bundle_id;
       const info = el('div', 'info');
-      info.append(el('strong', '', a.name), el('span', 'meta', [`版本 ${a.version}`, sizeText(a.size)].filter(Boolean).join(' · ')));
-      li.append(info);
+      const title = el('div', 'title');
+      title.append(el('strong', '', a.name), el('span', 'version', a.version));
+      info.append(title, el('span', 'meta', [a.bundle_id, sizeText(a.size)].filter(Boolean).join(' · ')));
+      li.append(appIcon(a.name, a.icon_url), info);
       li.addEventListener('click', () => chooseApp(a));
       return li;
     }),
@@ -518,6 +552,7 @@ $('#home-logout').addEventListener('click', async () => {
 $('#autostart').addEventListener('change', async (e) => {
   try {
     await invoke('set_autostart', { enabled: e.target.checked });
+    renderSideStatus(e.target.checked, await invoke('saved_apple_id').catch(() => null));
   } catch (err) {
     e.target.checked = !e.target.checked;
     setStatus($('#home-status'), `✗ ${errorText(err)}`, 'bad');
