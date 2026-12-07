@@ -25,6 +25,7 @@
         </div>
       </div>
       <p class="privacy" data-i18n="side.privacy"></p>
+      <button type="button" id="open-station" class="ghost side-link" data-i18n="station.open"></button>
       <label class="language">
         <span data-i18n="side.language">語言</span>
         <select id="language">
@@ -59,6 +60,56 @@
             <p class="hint" id="home-account"></p>
             <button type="button" id="home-logout" class="secondary" hidden data-i18n="home.logout"></button>
           </div>
+        </div>
+      </section>
+
+      <section data-view="station" hidden>
+        <h2 data-i18n="station.title"></h2>
+        <p data-i18n="station.intro"></p>
+
+        <div id="station-card" class="panel" hidden>
+          <div class="station-head">
+            <div>
+              <strong id="station-app"></strong>
+              <p class="hint" id="station-signed"></p>
+            </div>
+            <button type="button" id="station-sign" data-i18n="station.sign"></button>
+          </div>
+          <ol id="station-progress" class="progress" hidden></ol>
+          <p class="warn" id="station-error" hidden></p>
+          <div id="station-team" class="notice" hidden></div>
+          <p class="hint" id="station-meta"></p>
+        </div>
+        <div class="status" id="station-status"></div>
+
+        <div id="station-requests-box" hidden>
+          <h3 data-i18n="station.requests"></h3>
+          <ul id="station-requests" class="apps"></ul>
+          <p class="hint" id="station-requests-empty" data-i18n="station.noRequests"></p>
+        </div>
+
+        <details id="station-settings">
+          <summary data-i18n="station.settings"></summary>
+          <form id="station-form" autocomplete="off">
+            <label for="station-page" data-i18n="station.page"></label>
+            <input id="station-page" type="text" inputmode="url" placeholder="https://user.github.io/app/" spellcheck="false" required />
+            <label for="station-token" data-i18n="station.token"></label>
+            <input id="station-token" type="password" placeholder="github_pat_…" spellcheck="false" />
+            <p class="hint" data-i18n="station.tokenHint"></p>
+            <label for="station-email" data-i18n="station.email"></label>
+            <input id="station-email" type="email" placeholder="name@example.com" spellcheck="false" />
+            <label for="station-password" data-i18n="account.password"></label>
+            <input id="station-password" type="password" />
+            <p class="hint" data-i18n="station.emailHint"></p>
+            <div class="actions">
+              <button type="submit" id="station-save" data-i18n="station.save"></button>
+              <button type="button" id="station-reset" class="ghost" data-i18n="station.reset" hidden></button>
+            </div>
+          </form>
+        </details>
+
+        <div class="actions">
+          <button type="button" id="station-back" class="secondary" data-i18n="station.back"></button>
         </div>
       </section>
 

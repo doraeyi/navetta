@@ -101,6 +101,15 @@ aside {
 .side-status p { margin: 4px 0 0; color: var(--muted); }
 
 .privacy { font-size: 0.75rem; color: var(--muted); margin: 0; line-height: 1.5; }
+.side-link { align-self: flex-start; font-size: 0.8rem; padding: 4px 0; }
+.side-link:hover:not(:disabled) { background: transparent; color: var(--tint); }
+.station-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.station-head p { margin: 2px 0 0; }
+.notice { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); font-size: 0.9rem; }
+.notice code { user-select: all; }
+#station-requests .udid { font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--muted); word-break: break-all; }
+#station-settings { margin-top: 16px; }
+h3 { margin: 22px 0 8px; font-size: 1.05rem; }
 .language { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--muted); }
 .language select {
   font: inherit; color: var(--text); background: var(--card);

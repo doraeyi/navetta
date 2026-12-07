@@ -1,0 +1,17 @@
+# OpenShip UDID 小服務。部署方式見 README.md。
+name = "openship-udid"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# 你的 GitHub repo（owner/name），申請會開成這個 repo 的 issue
+REPO = "your-name/your-app"
+# 顯示在頁面上的 app 名稱
+APP_NAME = "My App"
+# 下載頁網址，送出申請後帶使用者回去
+PAGE_URL = "https://your-name.github.io/your-app/"
+# zh-TW 或 en
+LANGUAGE = "zh-TW"
+
+# GITHUB_TOKEN 是 secret，不要寫在這裡：
+#   npx wrangler secret put GITHUB_TOKEN

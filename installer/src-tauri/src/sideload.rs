@@ -66,7 +66,7 @@ pub(crate) type Loader = Sideloader<MaxCertsCallbackBox, ExtensionsBehaviorCallb
 
 /// 正在等畫面回答的問題（雙重驗證碼、要撤銷哪些舊憑證）。
 #[derive(Default)]
-struct Pending {
+pub(crate) struct Pending {
     two_factor: Mutex<Option<oneshot::Sender<TwoFactorCallbackResponse>>>,
     certs: Mutex<Option<oneshot::Sender<Option<Vec<String>>>>>,
 }
@@ -76,6 +76,13 @@ struct Pending {
 pub struct InstallState {
     loader: tokio::sync::Mutex<Option<Loader>>,
     pending: Arc<Pending>,
+}
+
+impl InstallState {
+    /// 雙重驗證、憑證選擇都只有一個畫面在等，簽名站登入時也共用這一份。
+    pub(crate) fn pending(&self) -> &Arc<Pending> {
+        &self.pending
+    }
 }
 
 /// 給畫面看的錯誤：kind 讓畫面決定要不要顯示額外說明。
@@ -99,7 +106,7 @@ impl InstallError {
 }
 
 /// 把 isideload / idevice 的錯誤翻成看得懂的說明，原始訊息附在後面方便回報問題。
-fn explain(report: Report) -> InstallError {
+pub(crate) fn explain(report: Report) -> InstallError {
     let raw = report.to_string();
     let with_raw = |msg: String| tr!("{msg}\n\n詳細訊息：{raw}", "{msg}\n\nDetails: {raw}");
     for cause in report.iter_reports() {
@@ -308,7 +315,7 @@ async fn login_with(
 }
 
 /// anisette 伺服器連不上時自動換下一台。
-async fn login_any(
+pub(crate) async fn login_any(
     app: &AppHandle,
     pending: &Arc<Pending>,
     email: &str,
@@ -339,27 +346,44 @@ async fn login_any(
 }
 
 #[derive(Serialize, Deserialize)]
-struct SavedAccount {
-    email: String,
-    password: String,
+pub(crate) struct SavedAccount {
+    pub(crate) email: String,
+    pub(crate) password: String,
+}
+
+/// 認證管理員裡 OpenShip 底下的一個項目（帳號、簽名站的 token 都放這裡）。
+pub(crate) fn secret_entry(key: &str) -> Option<keyring::Entry> {
+    keyring::Entry::new(KEYRING_SERVICE, key).ok()
 }
 
 fn account_entry() -> Option<keyring::Entry> {
-    keyring::Entry::new(KEYRING_SERVICE, ACCOUNT_KEY).ok()
+    secret_entry(ACCOUNT_KEY)
 }
 
 fn saved_account() -> Option<SavedAccount> {
-    let text = account_entry()?.get_password().ok()?;
+    saved_account_at(ACCOUNT_KEY)
+}
+
+pub(crate) fn saved_account_at(key: &str) -> Option<SavedAccount> {
+    let text = secret_entry(key)?.get_password().ok()?;
     serde_json::from_str(&text).ok()
 }
 
 fn remember_account(email: &str, password: &str) -> Result<(), InstallError> {
+    remember_account_at(ACCOUNT_KEY, email, password)
+}
+
+pub(crate) fn remember_account_at(
+    key: &str,
+    email: &str,
+    password: &str,
+) -> Result<(), InstallError> {
     let text = serde_json::to_string(&SavedAccount {
         email: email.to_string(),
         password: password.to_string(),
     })
     .map_err(|e| InstallError::new("other", e.to_string()))?;
-    account_entry()
+    secret_entry(key)
         .ok_or_else(|| InstallError::new("other", tr!("無法使用系統的認證管理員", "Windows Credential Manager isn't available")))?
         .set_password(&text)
         .map_err(|e| {
@@ -576,7 +600,10 @@ pub(crate) async fn fetch_source(url: &str) -> Result<Vec<SourceApp>, InstallErr
 }
 
 /// 下載 IPA；同一版已經下載過就直接用，續簽時不必每次重抓。
-async fn download_ipa(app: &AppHandle, source: &SourceApp) -> Result<PathBuf, InstallError> {
+pub(crate) async fn download_ipa(
+    app: &AppHandle,
+    source: &SourceApp,
+) -> Result<PathBuf, InstallError> {
     let dir = app
         .path()
         .app_cache_dir()

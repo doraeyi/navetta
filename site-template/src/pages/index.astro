@@ -20,6 +20,9 @@ const hasAndroid = Boolean(downloads.apk);
 // 依架構分開打包時才有；舊版 CLI 產生的 site.json 沒有這個欄位
 const apkVariants = downloads.apk_variants ?? [];
 const hasWeb = Boolean(downloads.pwa);
+// 開發者簽名模式：已登記的 iPhone 點連結直接安裝（舊版 CLI 沒有這兩個欄位）
+const ota = downloads.ota ?? null;
+const udidRequest = downloads.udid_request ?? null;
 const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
 ---
 <!doctype html>
@@ -74,15 +77,42 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
         {hasIos && (
           <article class="card" data-for="ios">
             <h2>{s.ios_title}</h2>
-            <div class="buttons">
-              <a class="button primary" href={installerUrl}>{s.ios_installer}</a>
-            </div>
-            <p class="help">{s.ios_steps}</p>
-            <div class="copy-row">
-              <code id="page-url">{pageUrl}</code>
-              <button type="button" class="button small" data-copy="page-url" data-copied={s.copied}>{s.copy}</button>
-            </div>
-            <p><a href={setupGuide}>{s.ios_setup} →</a></p>
+            {ota && (
+              <Fragment>
+                <div class="buttons">
+                  <a class="button primary" href={ota}>{s.ios_ota}</a>
+                  {udidRequest && <a class="button" href={udidRequest}>{s.ios_udid}</a>}
+                </div>
+                <p class="help">{s.ios_ota_steps}</p>
+                {udidRequest && <p class="help">{s.ios_udid_help}</p>}
+              </Fragment>
+            )}
+            {ota ? (
+              <details>
+                <summary>{s.ios_other}</summary>
+                <div class="buttons">
+                  <a class="button" href={installerUrl}>{s.ios_installer}</a>
+                </div>
+                <p class="help">{s.ios_steps}</p>
+                <div class="copy-row">
+                  <code id="page-url">{pageUrl}</code>
+                  <button type="button" class="button small" data-copy="page-url" data-copied={s.copied}>{s.copy}</button>
+                </div>
+                <p><a href={setupGuide}>{s.ios_setup} →</a></p>
+              </details>
+            ) : (
+              <Fragment>
+                <div class="buttons">
+                  <a class="button primary" href={installerUrl}>{s.ios_installer}</a>
+                </div>
+                <p class="help">{s.ios_steps}</p>
+                <div class="copy-row">
+                  <code id="page-url">{pageUrl}</code>
+                  <button type="button" class="button small" data-copy="page-url" data-copied={s.copied}>{s.copy}</button>
+                </div>
+                <p><a href={setupGuide}>{s.ios_setup} →</a></p>
+              </Fragment>
+            )}
             {hasWeb && <p><a href={downloads.pwa}>{s.ios_pwa} →</a></p>}
             <details>
               <summary>{s.ios_advanced}</summary>

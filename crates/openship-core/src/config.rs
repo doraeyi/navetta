@@ -42,6 +42,8 @@ pub struct Config {
     pub flutter: FlutterInfo,
     #[serde(default)]
     pub android: AndroidInfo,
+    #[serde(default)]
+    pub ios: IosInfo,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -102,6 +104,36 @@ pub struct AndroidInfo {
     pub split_per_abi: bool,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IosInfo {
+    /// 開發者簽名模式：開發者電腦上的 OpenShip 簽名站每週用開發者的 Apple ID 重簽，
+    /// 使用者在下載頁點一下就能安裝，不需要電腦。沒設定就只有安裝精靈與 SideStore。
+    #[serde(default)]
+    pub developer_signing: Option<DeveloperSigning>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeveloperSigning {
+    /// 簽名用 Apple ID 的 Team ID（10 碼，簽名站登入後會顯示）。
+    /// 免費簽名會把 bundle id 改成 `<bundle_id>.<team_id>`，安裝連結要用這個。
+    pub team_id: String,
+    /// 放簽好 IPA 的 GitHub Release tag，簽名站每次覆蓋裡面的檔案。
+    #[serde(default = "default_signed_tag")]
+    pub release_tag: String,
+    /// 收集 UDID 的小服務網址（OpenShip 的 udid-service），沒有的話下載頁不顯示申請按鈕。
+    #[serde(default)]
+    pub udid_service: Option<String>,
+}
+
+impl DeveloperSigning {
+    /// 免費簽名後的 bundle id。
+    pub fn signed_bundle_id(&self, bundle_id: &str) -> String {
+        format!("{bundle_id}.{}", self.team_id)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FlutterInfo {
@@ -129,6 +161,9 @@ fn default_min_ios() -> String {
 }
 fn default_language() -> String {
     "zh-TW".into()
+}
+fn default_signed_tag() -> String {
+    "signed".into()
 }
 fn default_project_dir() -> String {
     ".".into()
@@ -241,6 +276,32 @@ impl Config {
         if self.platforms.is_empty() {
             problems.push("platforms 至少要有一個（android、ios、web）".into());
         }
+        if let Some(ds) = &self.ios.developer_signing {
+            let team = Regex::new(r"^[A-Z0-9]{10}$").unwrap();
+            let tag = Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._-]*$").unwrap();
+            if !self.has(Platform::Ios) {
+                problems.push("ios.developer_signing 要搭配 platforms 裡的 ios".into());
+            }
+            if !team.is_match(&ds.team_id) {
+                problems.push(format!(
+                    "ios.developer_signing.team_id「{}」要是 10 碼大寫英數，例如 ABCDE12345",
+                    ds.team_id
+                ));
+            }
+            if !tag.is_match(&ds.release_tag) || ds.release_tag.starts_with('v') {
+                problems.push(format!(
+                    "ios.developer_signing.release_tag「{}」格式不對，也不能用 v 開頭（會跟版本 tag 混在一起）",
+                    ds.release_tag
+                ));
+            }
+            if let Some(url) = &ds.udid_service
+                && !url.starts_with("https://")
+            {
+                problems.push(format!(
+                    "ios.developer_signing.udid_service「{url}」要是 https:// 開頭的網址"
+                ));
+            }
+        }
         let mut seen = std::collections::HashSet::new();
         for p in &self.platforms {
             if !seen.insert(*p) {
@@ -350,6 +411,13 @@ flutter:
 android:
   # true：依 CPU 架構分開打包 APK，每個檔案小很多；下載頁預設給 arm64-v8a，其他架構列在下方
   split_per_abi: false
+
+# ios:
+#   # 開發者簽名模式：你的電腦上的 OpenShip 簽名站每週重簽，iPhone 用戶在下載頁點一下就能安裝
+#   developer_signing:
+#     team_id: ABCDE12345          # 簽名站登入後顯示的 Team ID
+#     release_tag: signed          # 放簽好 IPA 的 release
+#     udid_service: https://openship-udid.example.workers.dev
 "##;
 
 #[cfg(test)]
@@ -454,6 +522,40 @@ app:
         assert!(p[0].contains("Android"));
         c.platforms = vec![Platform::Ios];
         assert!(c.validate(None).is_empty());
+    }
+
+    #[test]
+    fn developer_signing() {
+        let mut c = sample();
+        assert!(c.ios.developer_signing.is_none());
+        c = Config::parse(
+            "app:
+  name: Hello
+  bundle_id: dev.openship.hello
+  developer: Liam
+  description: hi
+  icon: icon.png
+ios:
+  developer_signing:
+    team_id: GXS9LHUPCB
+",
+        )
+        .unwrap();
+        let ds = c.ios.developer_signing.clone().unwrap();
+        assert_eq!(ds.release_tag, "signed");
+        assert_eq!(
+            ds.signed_bundle_id("dev.openship.hello"),
+            "dev.openship.hello.GXS9LHUPCB"
+        );
+        assert!(c.validate(None).is_empty(), "{:?}", c.validate(None));
+
+        c.ios.developer_signing = Some(DeveloperSigning {
+            team_id: "abc".into(),
+            release_tag: "v1".into(),
+            udid_service: Some("http://x".into()),
+        });
+        c.platforms = vec![Platform::Android];
+        assert_eq!(c.validate(None).len(), 4, "{:?}", c.validate(None));
     }
 
     #[test]

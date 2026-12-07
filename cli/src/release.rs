@@ -158,6 +158,9 @@ pub struct SiteArgs {
     assets_out: Option<PathBuf>,
     #[arg(long, short, default_value = "site.json")]
     out: PathBuf,
+    /// 有設定 ios.developer_signing 時，把 manifest.plist 與 signing.json 寫到這個資料夾（下載頁根目錄）
+    #[arg(long)]
+    signing_out: Option<PathBuf>,
 }
 
 pub fn site(config: Option<&PathBuf>, a: SiteArgs) -> Result<()> {
@@ -181,6 +184,29 @@ pub fn site(config: Option<&PathBuf>, a: SiteArgs) -> Result<()> {
     };
     let data = build_site(&cfg, &urls, &input, source.as_ref());
     write_json(&a.out, &data)?;
+
+    if let Some(dir) = &a.signing_out {
+        let info = input.ipa_url.as_deref().and_then(|ipa| {
+            openship_core::signing::build_signing(&cfg, &urls, &input.version, ipa)
+        });
+        match info {
+            Some(info) => {
+                std::fs::create_dir_all(dir)?;
+                std::fs::write(
+                    dir.join(openship_core::signing::MANIFEST_FILE),
+                    openship_core::signing::manifest_plist(&info),
+                )?;
+                write_json(&dir.join(openship_core::signing::SIGNING_FILE), &info)?;
+                println!("已產生開發者簽名的 manifest.plist 與 signing.json");
+            }
+            None if cfg.ios.developer_signing.is_some() => {
+                eprintln!(
+                    "有設定 ios.developer_signing，但缺少 IPA 網址或 GitHub repo 網址，略過安裝連結"
+                )
+            }
+            None => {}
+        }
+    }
 
     if let Some(dir) = a.assets_out {
         std::fs::create_dir_all(&dir)?;

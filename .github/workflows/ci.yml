@@ -54,6 +54,12 @@ jobs:
         working-directory: site-template
       - run: npm test
         working-directory: site-template
+      - name: UDID 小服務
+        run: npm test
+        working-directory: udid-service
+      - name: 安裝精靈前端
+        run: npm test
+        working-directory: installer
       - run: cargo build -p openship
       - run: bash scripts/e2e-publish.sh
       - name: 文件站

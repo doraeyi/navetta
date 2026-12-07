@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod pairing;
+pub mod signing;
 pub mod site;
 pub mod source;
 pub mod usbmuxd;

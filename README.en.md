@@ -47,6 +47,10 @@ Free signatures expire every 7 days, which is why most people give up on sideloa
 - The "My apps" page shows how many days each app has left and sends a notification when one is about to expire.
 - The installer keeps itself up to date too.
 
+### 🧑‍💻 Developer signing: users don't even need a PC (experimental)
+
+If you'd rather not have users sign the app themselves, your own PC can sign it every week. Users register their iPhone once on the download page, you click Approve in the OpenShip signing station, and from then on they tap "Install directly" on the download page. **No PC and no Apple ID on their side.** The station re-signs before the signature expires and whenever you publish a new version. It suits small groups; see [Developer signing](https://doraeyi.github.io/openship/en/dev/developer-signing/).
+
 ### Compared with other options
 
 | | App Store / TestFlight | SideStore / AltStore | **OpenShip** |
@@ -220,6 +224,7 @@ openship/
 ├─ cli/                    # the openship CLI
 ├─ installer/              # Windows installer (Tauri 2)
 ├─ site-template/          # download page template (Astro)
+├─ udid-service/           # iPhone registration service for developer signing (Cloudflare Workers)
 ├─ docs/                   # English and Chinese docs site (Astro)
 ├─ examples/flutter-hello/ # sample app; CI runs the full release flow with it
 ├─ template-repo/          # OpenShip files for the new-project template

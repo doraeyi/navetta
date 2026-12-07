@@ -47,6 +47,10 @@
 - 「我的 app」頁面顯示每個 app 還剩幾天，快到期會跳通知
 - 安裝精靈自己也會自動更新
 
+### 🧑‍💻 開發者簽名模式：用戶連電腦都不用（實驗性）
+
+不想讓用戶自己簽，也可以由開發者的電腦每週簽好。用戶在下載頁登記一次 iPhone，開發者在 OpenShip「簽名站」按核准，之後用戶在下載頁按「直接安裝」就能裝，**不用電腦、不用 Apple ID**。簽名站會在到期前自動重簽、發新版時自動重簽。適合小範圍使用，做法見 [開發者簽名模式](https://doraeyi.github.io/openship/zh-TW/dev/developer-signing/)。
+
 ### 和其他做法比較
 
 | | App Store／TestFlight | SideStore／AltStore | **OpenShip** |
@@ -220,6 +224,7 @@ openship/
 ├─ cli/                    # openship CLI
 ├─ installer/              # Windows 安裝精靈（Tauri 2）
 ├─ site-template/          # 下載頁範本（Astro）
+├─ udid-service/           # 開發者簽名模式的 iPhone 登記小服務（Cloudflare Workers）
 ├─ docs/                   # 中英文文件站（Astro）
 ├─ examples/flutter-hello/ # 範例 app，CI 用它跑完整發布流程
 ├─ template-repo/          # 新專案範本的 OpenShip 設定

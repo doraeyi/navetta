@@ -361,7 +361,8 @@ jobs:
           args=(--version "$VERSION" --site-url "$SITE_URL"
                 --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --commit "$GITHUB_SHA"
                 --notes-file "$RUNNER_TEMP/notes.md"
-                --assets-out "$RUNNER_TEMP/site/assets" --out "$RUNNER_TEMP/site.json")
+                --assets-out "$RUNNER_TEMP/site/assets" --out "$RUNNER_TEMP/site.json"
+                --signing-out "$RUNNER_TEMP/site")
           mapfile -t apk_args < "$RUNNER_TEMP/apk-args.txt"
           args+=("${apk_args[@]}")
           [[ -n "${{ steps.files.outputs.ipa_url }}" ]] && args+=(--ipa-url "${{ steps.files.outputs.ipa_url }}")

@@ -8,6 +8,7 @@ mod apps;
 mod background;
 mod lang;
 mod sideload;
+mod station;
 mod update;
 
 use lang::tr;
@@ -149,7 +150,7 @@ fn initial_source() -> Option<String> {
 
 /// 有在管理的 app 時，按關閉只把視窗藏起來，精靈繼續在右下角自動續簽。
 fn keeps_running(app: &tauri::AppHandle) -> bool {
-    !background::load_list(app).is_empty()
+    !background::load_list(app).is_empty() || station::configured(app)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -167,6 +168,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(sideload::InstallState::default())
+        .manage(station::StationState::default())
         .setup(|app| {
             lang::init(app.handle());
             background::build_tray(app)?;
@@ -205,6 +207,13 @@ pub fn run() {
             background::forget_app,
             background::autostart_enabled,
             background::set_autostart,
+            station::station_status,
+            station::station_setup,
+            station::station_sign_now,
+            station::station_requests,
+            station::station_approve,
+            station::station_reject,
+            station::station_reset,
             lang::get_language,
             lang::set_language,
             update::check_update,

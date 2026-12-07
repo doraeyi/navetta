@@ -58,12 +58,12 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
-fn notify(app: &AppHandle, title: &str, body: &str) {
+pub(crate) fn notify(app: &AppHandle, title: &str, body: &str) {
     let _ = app.notification().builder().title(title).body(body).show();
 }
 
 /// 到期日顯示成台灣時間的「月/日」。
-fn date_text(ts: i64) -> String {
+pub(crate) fn date_text(ts: i64) -> String {
     let (_, m, d) = civil_from_days((ts + 8 * 3600).div_euclid(apps::DAY));
     format!("{m}/{d}")
 }
@@ -219,6 +219,7 @@ pub fn spawn_scheduler(app: AppHandle) {
         tokio::time::sleep(FIRST_CHECK).await;
         loop {
             check_once(&app, false).await;
+            crate::station::check(&app).await;
             tokio::time::sleep(CHECK_EVERY).await;
         }
     });

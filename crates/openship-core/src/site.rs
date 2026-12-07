@@ -50,6 +50,10 @@ pub struct Downloads {
     pub source: Option<String>,
     pub sidestore: Option<String>,
     pub altstore: Option<String>,
+    /// 開發者簽名模式的 `itms-services://` 安裝連結
+    pub ota: Option<String>,
+    /// 還沒登記的 iPhone 申請登記 UDID 的網址
+    pub udid_request: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -137,6 +141,14 @@ pub fn build_site(
         downloads.sidestore = Some(format!("sidestore://source?url={}", encode_component(&src)));
         downloads.altstore = Some(format!("altstore://source?url={}", encode_component(&src)));
         downloads.source = Some(src);
+        if let Some(info) = input
+            .ipa_url
+            .as_deref()
+            .and_then(|ipa| crate::signing::build_signing(cfg, urls, &input.version, ipa))
+        {
+            downloads.ota = Some(info.install_url);
+            downloads.udid_request = info.udid_service;
+        }
     }
     if cfg.has(Platform::Web) {
         downloads.pwa = Some(format!("{}/app/", urls.base));
@@ -281,6 +293,25 @@ mod tests {
         );
         assert!(d.repo.is_none());
         assert!(d.latest.release_url.is_none());
+    }
+
+    #[test]
+    fn developer_signing_adds_install_link() {
+        let urls = SiteUrls::new("https://u.github.io/r", Some("https://github.com/u/r"));
+        let mut c = cfg("[ios]");
+        let d = build_site(&c, &urls, &input("1.0.0"), None);
+        assert!(d.downloads.ota.is_none() && d.downloads.udid_request.is_none());
+        c.ios.developer_signing = Some(crate::config::DeveloperSigning {
+            team_id: "GXS9LHUPCB".into(),
+            release_tag: "signed".into(),
+            udid_service: Some("https://udid.example.dev".into()),
+        });
+        let d = build_site(&c, &urls, &input("1.0.0"), None);
+        assert!(d.downloads.ota.unwrap().starts_with("itms-services://"));
+        assert_eq!(
+            d.downloads.udid_request.as_deref(),
+            Some("https://udid.example.dev")
+        );
     }
 
     #[test]

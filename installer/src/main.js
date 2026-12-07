@@ -14,6 +14,7 @@ import {
   expiryText,
   sizeText,
   lifePercent,
+  shortDate,
 } from './wizard.js';
 import { t, setLang, getLang } from './i18n.js';
 
@@ -38,6 +39,10 @@ const state = {
   installPercent: null,
   managed: [],
   refreshing: null,
+  station: null,
+  stationBusy: false,
+  stationStep: null,
+  requests: [],
 };
 
 /** Rust 端的錯誤是 { kind, message }，其他地方可能直接丟字串。 */
@@ -57,16 +62,18 @@ function el(tag, className, text) {
 
 function render() {
   const home = state.view === 'home';
+  const wizard = state.view === 'wizard';
   const id = STEPS[state.step].id;
-  $('#steps').hidden = home;
+  $('#steps').hidden = !wizard;
   $('#home-side').hidden = !home;
+  $('#open-station').hidden = state.view === 'station';
   $('#steps').replaceChildren(
     ...STEPS.map((s, i) => el('li', i === state.step ? 'current' : i < state.step ? 'done' : '', s.title)),
   );
   document.querySelectorAll('main section').forEach((sec) => {
-    sec.hidden = home ? sec.dataset.view !== 'home' : sec.dataset.step !== id;
+    sec.hidden = wizard ? sec.dataset.step !== id : sec.dataset.view !== state.view;
   });
-  $('#wizard-nav').hidden = home;
+  $('#wizard-nav').hidden = !wizard;
   // 安裝進行中不能離開這一步
   $('#back').disabled = state.installing || (state.step === 0 && state.managed.length === 0);
   $('#back').textContent = state.step === 0 ? t('nav.home') : t('nav.back');
@@ -478,6 +485,160 @@ async function installUpdate() {
   }
 }
 
+// ───── 簽名站（開發者） ─────
+
+const STATION_STEPS = ['download', 'sign', 'upload'];
+
+async function showStation() {
+  state.view = 'station';
+  setStatus($('#station-status'), '');
+  render();
+  await loadStation();
+}
+
+async function loadStation() {
+  state.station = await invoke('station_status').catch(() => null);
+  renderStation();
+  if (state.station?.configured && state.station.info) loadRequests();
+}
+
+function renderStation() {
+  const v = state.station;
+  const configured = Boolean(v?.configured);
+  $('#station-card').hidden = !configured;
+  $('#station-requests-box').hidden = !configured || !v.info;
+  $('#station-reset').hidden = !configured;
+  if (!configured) $('#station-settings').open = true;
+  if (v) {
+    if (!$('#station-page').value) $('#station-page').value = v.page_url ?? '';
+    if (!$('#station-email').value) $('#station-email').value = v.email ?? '';
+  }
+  if (!configured) return;
+
+  $('#station-app').textContent = v.info ? `${v.info.app_name} ${v.info.version}` : v.page_url;
+  let signed = v.signed_at
+    ? t('station.signedInfo', { version: v.signed_version, date: shortDate(v.expires_at) })
+    : t('station.never');
+  if (v.info && v.signed_version && v.info.version !== v.signed_version) {
+    signed += ` · ${t('station.newVersion', { version: v.info.version })}`;
+  }
+  $('#station-signed').textContent = signed;
+  $('#station-error').hidden = !v.last_error;
+  $('#station-error').textContent = v.last_error ? t('station.lastError', { error: v.last_error }) : '';
+  // 還沒設定 ios.developer_signing：告訴開發者要填的 Team ID（Team ID 只有英數字）
+  const team = (v.team_id ?? '').replace(/[^A-Za-z0-9]/g, '');
+  $('#station-team').hidden = !(team && !v.info);
+  $('#station-team').innerHTML = team && !v.info ? t('station.needTeam', { team }) : '';
+  $('#station-meta').textContent = t('station.meta', { page: v.page_url, email: v.email ?? '-' });
+  $('#station-sign').disabled = state.stationBusy || !v.info;
+  $('#station-sign').textContent = state.stationBusy ? t('station.signing') : t('station.sign');
+  renderStationProgress();
+}
+
+function renderStationProgress() {
+  const step = state.stationStep;
+  const list = $('#station-progress');
+  list.hidden = !state.stationBusy || !STATION_STEPS.includes(step);
+  const at = STATION_STEPS.indexOf(step);
+  list.replaceChildren(
+    ...STATION_STEPS.map((id, i) => el('li', i < at ? 'done' : i === at ? 'current' : 'todo', t(`station.step.${id}`))),
+  );
+}
+
+async function loadRequests() {
+  try {
+    state.requests = await invoke('station_requests');
+  } catch (e) {
+    state.requests = [];
+    setStatus($('#station-status'), `✗ ${errorText(e)}`, 'bad');
+  }
+  renderRequests();
+}
+
+function renderRequests() {
+  $('#station-requests-empty').hidden = state.requests.length > 0;
+  $('#station-requests').replaceChildren(
+    ...state.requests.map((r) => {
+      const who = r.name || t('station.unnamed');
+      const li = el('li', 'app');
+      const info = el('div', 'info');
+      const title = el('div', 'title');
+      title.append(el('strong', '', who));
+      if (r.product) title.append(el('span', 'version', r.product));
+      info.append(title, el('span', 'udid', r.udid));
+      const actions = el('div', 'actions');
+      const approve = el('button', '', t('station.approve'));
+      approve.type = 'button';
+      approve.disabled = state.stationBusy;
+      approve.addEventListener('click', () => approveRequest(r));
+      const reject = el('button', 'ghost', t('station.reject'));
+      reject.type = 'button';
+      reject.disabled = state.stationBusy;
+      reject.addEventListener('click', () => rejectRequest(r));
+      actions.append(approve, reject);
+      li.append(appIcon(who, null), info, actions);
+      return li;
+    }),
+  );
+}
+
+/** 簽名站的操作同時只做一件，期間按鈕都鎖住。 */
+async function stationTask(running, task, done) {
+  if (state.stationBusy) return;
+  state.stationBusy = true;
+  state.stationStep = null;
+  setStatus($('#station-status'), running);
+  renderStation();
+  renderRequests();
+  try {
+    await task();
+    setStatus($('#station-status'), done(), 'ok');
+  } catch (e) {
+    setStatus($('#station-status'), `✗ ${errorText(e)}`, 'bad');
+  } finally {
+    state.stationBusy = false;
+    state.stationStep = null;
+    await loadStation();
+  }
+}
+
+function approveRequest(r) {
+  const name = r.name || r.product || r.udid;
+  stationTask(t('station.approving'), () => invoke('station_approve', { number: r.number }), () => t('station.approved', { name }));
+}
+
+async function rejectRequest(r) {
+  if (!confirm(t('station.rejectConfirm', { name: r.name || r.udid }))) return;
+  try {
+    await invoke('station_reject', { number: r.number });
+  } catch (e) {
+    setStatus($('#station-status'), `✗ ${errorText(e)}`, 'bad');
+  }
+  loadRequests();
+}
+
+function saveStation(event) {
+  event.preventDefault();
+  const args = {
+    pageUrl: $('#station-page').value,
+    token: $('#station-token').value,
+    email: $('#station-email').value,
+    password: $('#station-password').value,
+  };
+  $('#station-save').disabled = true;
+  stationTask(t('station.saving'), async () => {
+    try {
+      await invoke('station_setup', args);
+    } finally {
+      // token 與密碼不留在畫面上
+      $('#station-token').value = '';
+      $('#station-password').value = '';
+      $('#station-save').disabled = false;
+    }
+    $('#station-settings').open = false;
+  }, () => t('station.saved'));
+}
+
 // ───── 換頁 ─────
 
 let polling = null;
@@ -563,6 +724,19 @@ $('#autostart').addEventListener('change', async (e) => {
   }
 });
 $('#update-check').addEventListener('click', checkUpdate);
+$('#open-station').addEventListener('click', showStation);
+$('#station-back').addEventListener('click', () => (state.managed.length ? showHome() : showWizard()));
+$('#station-form').addEventListener('submit', saveStation);
+$('#station-sign').addEventListener('click', () =>
+  stationTask(t('station.signing'), () => invoke('station_sign_now'), () => t('station.done')),
+);
+$('#station-reset').addEventListener('click', async () => {
+  if (!confirm(t('station.resetConfirm'))) return;
+  await invoke('station_reset').catch(() => {});
+  $('#station-page').value = '';
+  $('#station-email').value = '';
+  await loadStation();
+});
 $('#update-install').addEventListener('click', installUpdate);
 
 document.querySelectorAll('[data-link]').forEach((btn) => {
@@ -578,6 +752,13 @@ listen('openship://install-progress', (p) => {
   state.installStep = p.step;
   state.installPercent = p.percent ?? null;
   renderInstallSteps();
+});
+listen('openship://station-progress', (step) => {
+  state.stationStep = step;
+  renderStationProgress();
+});
+listen('openship://station-changed', () => {
+  if (state.view === 'station' && !state.stationBusy) loadStation();
 });
 listen('openship://apps-changed', () => {
   if (state.view === 'home') loadManaged();
@@ -602,6 +783,9 @@ $('#language').addEventListener('change', async (e) => {
   checkUpdate();
   if (state.view === 'home') {
     await showHome();
+  } else if (state.view === 'station') {
+    renderStation();
+    renderRequests();
   } else {
     // 重新進入目前這一步，讓狀態文字換成新的語言
     if (!state.installing) onEnter(STEPS[state.step].id);
@@ -618,6 +802,7 @@ $('#language').addEventListener('change', async (e) => {
   await loadManaged();
   // 有在管理的 app、也不是從下載頁帶來源開啟的，就直接顯示「我的 app」
   if (state.managed.length && !source) await showHome();
+  else if (!source && (await invoke('station_status').catch(() => null))?.configured) await showStation();
   else showWizard();
   checkUpdate();
   // 到期天數會隨時間變，每分鐘更新一次畫面
