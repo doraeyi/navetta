@@ -704,9 +704,20 @@ fn view(cfg: &StationConfig) -> StationView {
     }
 }
 
+/// 還沒讀到 signing.json（例如剛設定完才發布新版）時，打開畫面就重新讀一次，
+/// 不用等每小時的背景檢查。
 #[tauri::command]
-pub fn station_status(app: AppHandle) -> StationView {
-    view(&load(&app))
+pub async fn station_status(app: AppHandle) -> StationView {
+    let mut cfg = load(&app);
+    if cfg.configured()
+        && cfg.info.is_none()
+        && let Ok(_busy) = BUSY.try_lock()
+        && let Ok(info) = fetch_signing(&cfg.page_url).await
+    {
+        cfg.info = Some(info);
+        save(&app, &cfg);
+    }
+    view(&cfg)
 }
 
 /// 設定簽名站：下載頁網址、GitHub token、專門簽名用的 Apple ID。

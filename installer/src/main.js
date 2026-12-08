@@ -530,7 +530,8 @@ function renderStation() {
   $('#station-team').hidden = !(team && !v.info);
   $('#station-team').innerHTML = team && !v.info ? t('station.needTeam', { team }) : '';
   $('#station-meta').textContent = t('station.meta', { page: v.page_url, email: v.email ?? '-' });
-  $('#station-sign').disabled = state.stationBusy || !v.info;
+  // 還沒讀到 signing.json 也能按：簽名時會重新讀，讀不到會顯示原因
+  $('#station-sign').disabled = state.stationBusy || !(v.info || team);
   $('#station-sign').textContent = state.stationBusy ? t('station.signing') : t('station.sign');
   renderStationProgress();
 }
