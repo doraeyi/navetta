@@ -461,8 +461,12 @@ fn zip_app(app_dir: &Path) -> Result<Vec<u8>, InstallError> {
         .and_then(Path::parent)
         .ok_or_else(|| other("signed app path"))?;
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    // iPhone 解開 IPA 時照 zip 裡的權限設定；Windows 上的檔案沒有執行權限，
+    // 主程式會變成不能執行而裝不起來，所以標成 Unix 並一律給 755。
     let opts = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated);
+        .compression_method(zip::CompressionMethod::Deflated)
+        .system(zip::System::Unix)
+        .unix_permissions(0o755);
     let mut stack = vec![app_dir.to_path_buf()];
     while let Some(dir) = stack.pop() {
         for entry in std::fs::read_dir(&dir).map_err(other)? {
@@ -1045,5 +1049,10 @@ mod tests {
                 "Payload/Runner.app/Info.plist"
             ]
         );
+        // 主程式與 framework 要能執行
+        let file = zip
+            .by_name("Payload/Runner.app/Frameworks/a.dylib")
+            .unwrap();
+        assert_eq!(file.unix_mode().map(|m| m & 0o777), Some(0o755));
     }
 }
