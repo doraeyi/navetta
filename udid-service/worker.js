@@ -189,6 +189,10 @@ export default {
     const url = new URL(request.url);
     const t = text(env);
     const app = env.APP_NAME || 'app';
+    // token 沒設定（或設成空字串）時，簽章與開 issue 都會失敗，先講清楚原因
+    if (!env.GITHUB_TOKEN?.trim()) {
+      return new Response('GITHUB_TOKEN is not set. Run: npx wrangler secret put GITHUB_TOKEN', { status: 500 });
+    }
 
     if (request.method === 'GET' && url.pathname === '/') {
       return page(
