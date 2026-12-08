@@ -82,6 +82,14 @@
         </div>
         <div class="status" id="station-status"></div>
 
+        <div id="station-usb-box" hidden>
+          <h3 data-i18n="station.usbTitle"></h3>
+          <p class="hint" data-i18n="station.usbHint"></p>
+          <ul id="station-devices" class="apps"></ul>
+          <p class="hint" id="station-devices-empty" data-i18n="station.noDevices"></p>
+          <button type="button" id="station-devices-refresh" class="ghost" data-i18n="station.refreshDevices"></button>
+        </div>
+
         <div id="station-requests-box" hidden>
           <h3 data-i18n="station.requests"></h3>
           <ul id="station-requests" class="apps"></ul>

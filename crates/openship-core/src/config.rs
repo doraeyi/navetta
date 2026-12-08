@@ -107,8 +107,9 @@ pub struct AndroidInfo {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IosInfo {
-    /// 開發者簽名模式：開發者電腦上的 OpenShip 簽名站每週用開發者的 Apple ID 重簽，
-    /// 使用者在下載頁點一下就能安裝，不需要電腦。沒設定就只有安裝精靈與 SideStore。
+    /// 開發者簽名模式：開發者電腦上的 OpenShip 簽名站每週用開發者的 Apple ID 重簽。
+    /// 每支 iPhone 第一次在簽名站接線安裝，之後在下載頁點一下就會更新。
+    /// 沒設定就只有安裝精靈與 SideStore。
     #[serde(default)]
     pub developer_signing: Option<DeveloperSigning>,
 }
@@ -122,7 +123,8 @@ pub struct DeveloperSigning {
     /// 放簽好 IPA 的 GitHub Release tag，簽名站每次覆蓋裡面的檔案。
     #[serde(default = "default_signed_tag")]
     pub release_tag: String,
-    /// 收集 UDID 的小服務網址（OpenShip 的 udid-service），沒有的話下載頁不顯示申請按鈕。
+    /// 選用：收集 UDID 的小服務網址（OpenShip 的 udid-service），讓用戶先從網頁送出登記申請。
+    /// 第一次安裝本來就要接線，接線安裝會自動登記，所以通常不需要。
     #[serde(default)]
     pub udid_service: Option<String>,
 }
@@ -413,11 +415,11 @@ android:
   split_per_abi: false
 
 # ios:
-#   # 開發者簽名模式：你的電腦上的 OpenShip 簽名站每週重簽，iPhone 用戶在下載頁點一下就能安裝
+#   # 開發者簽名模式：你的電腦上的 OpenShip 簽名站每週重簽；每支 iPhone 第一次在簽名站接線安裝，
+#   # 之後用戶在下載頁點一下就會更新
 #   developer_signing:
 #     team_id: ABCDE12345          # 簽名站登入後顯示的 Team ID
 #     release_tag: signed          # 放簽好 IPA 的 release
-#     udid_service: https://openship-udid.example.workers.dev
 "##;
 
 #[cfg(test)]

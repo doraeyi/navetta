@@ -655,7 +655,7 @@ pub(crate) async fn download_ipa(
     Ok(path)
 }
 
-async fn device_name(provider: &UsbmuxdProvider) -> String {
+pub(crate) async fn device_name(provider: &UsbmuxdProvider) -> String {
     let Ok(mut lockdown) = LockdownClient::connect(provider).await else {
         return String::new();
     };

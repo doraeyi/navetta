@@ -18,11 +18,9 @@ export const strings = {
     },
     ios_title: 'iPhone／iPad',
     ios_installer: '用 Windows 電腦安裝',
-    ios_ota: '直接安裝',
+    ios_ota: '直接安裝／更新',
     ios_ota_steps:
-      '已經登記過的 iPhone，用 Safari 打開這頁按「直接安裝」，回主畫面就會看到 app 在下載。第一次安裝後，到「設定」→「一般」→「VPN 與裝置管理」信任開發者，並依指示開啟「開發者模式」。免費簽名每 7 天到期，到期前回這頁再按一次就會更新。',
-    ios_udid: '第一次安裝？先登記這支 iPhone',
-    ios_udid_help: '開發者要先把你的 iPhone 加進簽名名單，才能直接安裝。送出申請後，等開發者核准（通常會通知你），再回這頁按「直接安裝」。',
+      '第一次安裝：請把 iPhone 拿給開發者，用 USB 接上開發者的電腦裝一次（iPhone 的限制，免費簽名的 app 第一次只能接線安裝）。之後用 Safari 打開這頁按「直接安裝／更新」，按下安裝後不會有提示，app 會在主畫面背景更新。免費簽名每 7 天到期，到期前回這頁再按一次就好。如果把 app 刪掉，就要再接線一次。',
     ios_other: '其他安裝方式：用電腦自己簽名',
     ios_steps:
       '下載 OpenShip 安裝精靈，用 USB 線接上 iPhone，照著畫面做，大約 5 分鐘。精靈問 app 網址時，貼上下面這個網址。之後只要電腦開著、手機跟電腦連同一個 Wi‑Fi，精靈會在到期前自動續簽，不用再接線。',
@@ -65,11 +63,9 @@ export const strings = {
     },
     ios_title: 'iPhone / iPad',
     ios_installer: 'Install from a Windows PC',
-    ios_ota: 'Install directly',
+    ios_ota: 'Install or update directly',
     ios_ota_steps:
-      'If your iPhone is registered, open this page in Safari and tap "Install directly"; the app starts downloading on your Home Screen. After the first install, trust the developer in Settings → General → VPN & Device Management and turn on Developer Mode when asked. Free signing expires every 7 days, so come back and tap it again before then to update.',
-    ios_udid: 'First time? Register this iPhone',
-    ios_udid_help: 'The developer has to add your iPhone to the signing list before you can install directly. Send a request, wait for the developer to approve it, then come back and tap "Install directly".',
+      'First install: hand your iPhone to the developer to install it once over USB on their PC (an iPhone limit: apps signed with a free account can only be installed over USB the first time). After that, open this page in Safari and tap "Install or update directly". There is no prompt after you tap Install; the app updates in the background on your Home Screen. Free signing expires every 7 days, so tap it again before then. If you delete the app, it needs USB again.',
     ios_other: 'Other option: sign it yourself with a PC',
     ios_steps:
       'Download the OpenShip installer, connect your iPhone with a USB cable and follow the steps (about 5 minutes). When it asks for the app address, paste the address below. Afterwards, as long as the PC is on and the phone is on the same Wi-Fi, the installer re-signs the app before it expires. No cable needed again.',

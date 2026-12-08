@@ -3,16 +3,18 @@ layout: ../../../layouts/Doc.astro
 title: Developer signing
 ---
 
-Normally each iPhone user signs the app with their own Windows PC and Apple ID. In developer signing mode, **the developer signs it every week** and users tap "Install directly" on the download page. **No PC, no VPN and no Apple ID needed on the user's side.**
+Normally each iPhone user signs the app with their own Windows PC and Apple ID. In developer signing mode, **the developer signs it every week**: each iPhone is installed once over USB on the developer's PC, and after that users tap "Install or update directly" on the download page to update. **Users don't need their own PC or Apple ID.**
 
 | | Users sign it (default) | Developer signing |
 | --- | --- | --- |
 | Users need | A Windows PC and an Apple ID | Just the iPhone |
-| Every 7 days | The user's PC re-signs automatically | The developer's PC re-signs; users tap Install again |
+| First install | Over USB on the user's PC | Once over USB on the developer's PC |
+| Every 7 days | The user's PC re-signs automatically | The developer's PC re-signs; users tap the button again |
 | Developers need | Nothing extra | An always-on Windows PC and an Apple ID used only for signing |
-| First install | Install over USB | Register the iPhone first; install after the developer approves |
 
-> **Limits**: this uses a free Apple ID's development signing to distribute to other people. Free accounts can only register a limited number of devices, it isn't what Apple designed them for, and Apple may lock the account. It suits classmates, clubs and small teams. For many users or long-term reliability, use TestFlight with a paid account.
+> **Why the first install needs USB**: in testing, if the iPhone has no app from this developer yet, installing a free-account-signed app from a web link fails ("Unable to install, try again later"). After one install over USB, the web link can update it. If the user deletes the app, it needs USB again.
+
+> **Limits**: this uses a free Apple ID's development signing to distribute to other people. Free accounts can only register a limited number of devices, it isn't what Apple designed them for, and Apple may lock the account. It suits classmates, clubs and small teams who can meet in person. For many users or long-term reliability, use TestFlight with a paid account.
 
 ## How it works
 
@@ -20,12 +22,12 @@ Normally each iPhone user signs the app with their own Windows PC and Apple ID. 
 Developer pushes a tag ─→ GitHub Actions builds the IPA, download page, manifest.plist and signing.json
                                    │
 OpenShip signing station on the developer's PC ←─┘ reads signing.json
-  ├─ Every 5 days, or when there's a new version: download IPA → sign with the signing Apple ID → upload to the "signed" GitHub release
-  └─ Every hour: read iPhone registration requests from GitHub issues and notify the developer
+  ├─ Install over USB: register the iPhone → re-sign and upload to the "signed" GitHub release → install over USB
+  └─ Every 5 days, or when there's a new version: re-sign and upload automatically
 
 User's iPhone
-  ├─ First time: download page "Register this iPhone" → install profile → send request (opens an issue)
-  └─ After approval: download page "Install directly" → the iPhone downloads the signed IPA from the GitHub release
+  ├─ First time: installed over USB on the developer's PC
+  └─ After that: download page "Install or update directly" → downloads the signed IPA from the GitHub release
 ```
 
 ## 1. Create an Apple ID just for signing
@@ -39,9 +41,8 @@ A free Apple ID can only have **one** signing certificate at a time. If the sign
 On GitHub, go to **Settings → Developer settings → Fine-grained tokens** and create a token:
 
 - **Repository access**: only this app's repo
-- **Permissions**: Contents "Read and write", Issues "Read and write"
-
-The signing station (uploads, requests) and the UDID service (opens request issues) both use this token.
+- **Permissions**: Contents "Read and write" (to upload the signed IPA). If you use the optional UDID service below, add Issues "Read and write"
+- **Expiration**: 1 year is a good choice; replace it when it expires
 
 ## 3. Set up the signing station and get the Team ID
 
@@ -49,62 +50,41 @@ The signing station (uploads, requests) and the UDID service (opens request issu
 2. Enter the download page URL, the GitHub token and the signing Apple ID and password, then click "Save and sign in".
 3. The station shows the Apple ID's **Team ID** (10 letters and digits).
 
-## 4. Deploy the UDID service
-
-iPhones don't let web pages read the UDID. The only way is a profile the user installs, after which iOS sends the UDID back. OpenShip includes a small Cloudflare Workers service for this; the free plan is enough.
-
-```powershell
-cd udid-service
-```
-
-Edit `REPO`, `APP_NAME` and `PAGE_URL` in `wrangler.toml`, then:
-
-```powershell
-npx wrangler login
-```
-
-```powershell
-npx wrangler secret put GITHUB_TOKEN
-```
-
-```powershell
-npx wrangler deploy
-```
-
-You get a URL like `https://openship-udid.<your-account>.workers.dev`.
-
-## 5. Update openship.yaml and release
+## 4. Update openship.yaml and release
 
 ```yaml
 ios:
   developer_signing:
-    team_id: ABCDE12345                                   # Team ID from step 3
-    udid_service: https://openship-udid.example.workers.dev  # URL from step 4
-    # release_tag: signed                                 # release that holds the signed IPA, default "signed"
+    team_id: ABCDE12345     # Team ID from step 3
+    # release_tag: signed   # release that holds the signed IPA, default "signed"
 ```
 
-Push a new version tag. After it's published, the download page's iPhone section shows "Install directly" and "Register this iPhone".
+Push a new version tag. After it's published, the download page's iPhone section shows "Install or update directly". Go back to the signing station and click "Sign and upload now".
 
-Go back to the signing station and click "Sign and upload now". Users can install once the first signing finishes. From then on the station stays in the system tray:
+## 5. Install on each iPhone over USB once
 
-- Re-signs on day 5 (free signing expires after 7 days)
-- Re-signs when you publish a new version
-- Notifies you about new iPhone requests; "Approve" registers the device, re-signs and replies to the request
+1. Connect the user's iPhone to the signing station's PC over USB and unlock it. Tap "Trust" when the iPhone asks.
+2. Find the iPhone under "Install over USB" in the signing station and click **"Install over USB"**. The station registers the iPhone, re-signs and uploads, then installs over USB.
+3. Before opening the app the first time, trust the developer in Settings → General → VPN & Device Management on the iPhone and turn on Developer Mode when asked.
+
+From then on the station stays in the system tray: it re-signs on day 5 (free signing expires after 7 days) and whenever you publish a new version.
 
 ## What users do
 
-1. Open the download page in Safari on the iPhone, tap "Register this iPhone", install the profile and send the request.
-2. Wait for the developer to approve it.
-3. Go back to the download page and tap "Install directly". After the first install, trust the developer in Settings → General → VPN & Device Management and turn on Developer Mode when asked.
-4. Within every 7 days, tap "Install directly" again to get the newly signed build.
+1. First time: hand the iPhone to the developer to install over USB.
+2. Within every 7 days, open the download page in Safari, tap "Install or update directly", then "Install". **There's no prompt after that**; the app updates in the background on the Home Screen.
+
+## Optional: UDID service
+
+`udid-service/` is a small Cloudflare Workers service that lets users install a profile on a web page and send an iPhone registration request (opened as a GitHub issue) for the signing station to approve. Since the first install needs USB anyway, and installing over USB registers the iPhone automatically, **most setups don't need it**. See [udid-service/README.md](https://github.com/doraeyi/openship/tree/main/udid-service) to deploy it, and put its URL in `ios.developer_signing.udid_service`.
 
 ## FAQ
 
 **Does the signing PC have to stay on?**
-It has to be on and online at least once every 7 days so the station can re-sign. If it misses the window, users' apps stop opening until the station re-signs and they install again.
+It has to be on and online at least once every 7 days so the station can re-sign. If it misses the window, users' apps stop opening until the station re-signs and they tap the button again (the app is still on the phone, so no USB needed).
 
 **What about two-factor codes?**
 The station opens a window for you to enter the code. Apple asks again from time to time, so the signing Apple ID must be able to receive codes.
 
-**"Unable to install" on the iPhone?**
-Usually the iPhone isn't registered yet, or it was registered after the last signing. Check that the request was approved and that the "Signed" time is after the approval.
+**"Unable to install" after tapping "Install or update directly"?**
+Usually the app isn't on this iPhone (first time, or it was deleted). Install it over USB once first.

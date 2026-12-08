@@ -1,5 +1,5 @@
 //! 簽名站（開發者簽名模式）：開發者電腦上的 OpenShip 用一個專門的 Apple ID，
-//! 把 app 重簽後上傳到 GitHub Release，iPhone 用戶在下載頁點「直接安裝」就能裝。
+//! 把 app 重簽後上傳到 GitHub Release，每支 iPhone 第一次接線安裝，之後在下載頁點「直接安裝／更新」就會更新。
 //!
 //! - 下載頁的 `signing.json` 說明要簽哪個 IPA、放到哪個 release（由 `openship site` 產生）
 //! - UDID 申請是 GitHub issue（由 udid-service 開），開發者核准後登記裝置並馬上重簽
@@ -28,6 +28,8 @@ const FILE: &str = "station.json";
 pub const ISSUE_MARKER: &str = "<!-- openship-udid-request -->";
 const CHANGED: &str = "openship://station-changed";
 const PROGRESS: &str = "openship://station-progress";
+/// 接線安裝時 USB 安裝那一段的細部進度（畫面目前只用簽名站的步驟）
+const USB_PROGRESS: &str = "openship://station-usb-progress";
 /// 下載頁與申請清單多久看一次
 const CHECK_EVERY: i64 = 60 * 60;
 const RETRY_AFTER: i64 = 30 * 60;
@@ -603,8 +605,8 @@ async fn sign_now(
                     app,
                     &tr!("{name} 已重新簽名", "{name} was re-signed"),
                     &tr!(
-                        "已上傳到 GitHub，可以用到 {date}。使用者到下載頁按「直接安裝」就會更新。",
-                        "Uploaded to GitHub, valid until {date}. Users get it by tapping \"Install directly\" on the download page."
+                        "已上傳到 GitHub，可以用到 {date}。使用者到下載頁按「直接安裝／更新」就會更新。",
+                        "Uploaded to GitHub, valid until {date}. Users get it by tapping \"Install or update directly\" on the download page."
                     ),
                 );
             }
@@ -852,21 +854,7 @@ pub async fn station_approve(
         let loader = guard.as_mut().expect("ensure_loader 一定會放 loader");
         let team = team_of(loader).await?;
         check_team(&info, &team.team_id)?;
-        let label: String = [request.name.as_str(), request.product.as_str()]
-            .iter()
-            .filter(|s| !s.is_empty())
-            .copied()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .chars()
-            .filter(|c| c.is_alphanumeric() || " -_,.()".contains(*c))
-            .take(40)
-            .collect();
-        let label = if label.trim().is_empty() {
-            "iPhone".to_string()
-        } else {
-            label
-        };
+        let label = device_label(&[&request.name, &request.product]);
         loader
             .get_dev_session()
             .ensure_device_registered(&team, &label, &request.udid, None)
@@ -876,15 +864,12 @@ pub async fn station_approve(
     // 新登記的裝置要重簽，許可證裡才會有它
     sign_now(&app, &station, &install, false).await?;
     let name = &info.app_name;
-    gh.close(
-        number,
-        &tr!(
-            "✅ 已登記，用 iPhone 的 Safari 打開下載頁按「直接安裝」就可以了。",
-            "✅ Registered. Open the download page in Safari on your iPhone and tap \"Install directly\"."
-        ),
-        "completed",
-    )
-    .await?;
+    let reply = tr!(
+        "✅ 已登記。第一次安裝要把 iPhone 用 USB 接到開發者的電腦裝一次，之後用 Safari 打開下載頁按「直接安裝／更新」就會更新。",
+        "✅ Registered. The first install has to be over USB on the developer's PC; after that, open the download page in Safari and tap \"Install or update directly\" to update."
+    );
+    gh.close(number, &reply, "completed").await?;
+    close_duplicates(&gh, &request.udid, number, &reply).await;
     crate::background::notify(
         &app,
         &tr!("已登記新的 iPhone", "Registered a new iPhone"),
@@ -893,6 +878,93 @@ pub async fn station_approve(
             "{name} was re-signed and uploaded; they can install it now."
         ),
     );
+    Ok(view(&load(&app)))
+}
+
+/// Apple 帳號裡的裝置名稱：只留安全的字元，最多 40 字。
+fn device_label(parts: &[&str]) -> String {
+    let label: String = parts
+        .iter()
+        .filter(|s| !s.trim().is_empty())
+        .copied()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .filter(|c| c.is_alphanumeric() || " -_,.()'".contains(*c))
+        .take(40)
+        .collect();
+    if label.trim().is_empty() {
+        "iPhone".to_string()
+    } else {
+        label.trim().to_string()
+    }
+}
+
+/// 同一支 iPhone 重複送出的申請一起關掉，免得開發者再核准一次。失敗不影響結果。
+async fn close_duplicates(gh: &GitHub, udid: &str, except: u64, reply: &str) {
+    let Ok(list) = gh.requests().await else {
+        return;
+    };
+    for r in list {
+        if r.number != except && r.udid.eq_ignore_ascii_case(udid) {
+            let _ = gh.close(r.number, reply, "completed").await;
+        }
+    }
+}
+
+/// 接線安裝：免費開發者帳號第一次裝到 iPhone 一定要用 USB，之後網頁「直接安裝／更新」才能更新。
+/// 登記這支 iPhone → 重簽上傳（之後的網頁更新也包含它）→ 用 USB 裝進去。
+#[tauri::command]
+pub async fn station_usb_install(
+    app: AppHandle,
+    install: State<'_, InstallState>,
+    station: State<'_, StationState>,
+    udid: String,
+) -> Result<StationView, InstallError> {
+    let _busy = BUSY.lock().await;
+    let cfg = load(&app);
+    let info = fetch_signing(&cfg.page_url).await?;
+    let provider = sideload::provider_for(&udid).await?;
+    let name = sideload::device_name(&provider).await;
+    drop(provider);
+    {
+        let mut guard = ensure_loader(&app, &station, &install).await?;
+        let loader = guard.as_mut().expect("ensure_loader 一定會放 loader");
+        let team = team_of(loader).await?;
+        check_team(&info, &team.team_id)?;
+        loader
+            .get_dev_session()
+            .ensure_device_registered(&team, &device_label(&[&name]), &udid, None)
+            .await
+            .map_err(sideload::explain)?;
+    }
+    sign_now(&app, &station, &install, false).await?;
+
+    progress(&app, "install");
+    {
+        let mut guard = ensure_loader(&app, &station, &install).await?;
+        let loader = guard.as_mut().expect("ensure_loader 一定會放 loader");
+        // 跟網頁版同一個 bundle id，之後網頁「直接安裝／更新」就是更新這一個
+        sideload::sign_and_install(
+            &app,
+            loader,
+            &udid,
+            &crate::normalize_source_url(&cfg.page_url),
+            &info.bundle_id,
+            USB_PROGRESS,
+        )
+        .await?;
+    }
+    progress(&app, "done");
+
+    // 這支 iPhone 之前從網頁送的申請也一併結案
+    if let Ok(gh) = github(&info) {
+        let reply = tr!(
+            "✅ 已在開發者的電腦接線安裝。之後用 Safari 打開下載頁按「直接安裝／更新」就會更新。",
+            "✅ Installed over USB on the developer's PC. From now on, open the download page in Safari and tap \"Install or update directly\" to update."
+        );
+        close_duplicates(&gh, &udid, 0, &reply).await;
+    }
     Ok(view(&load(&app)))
 }
 
@@ -933,6 +1005,17 @@ mod tests {
     use super::*;
 
     const UDID: &str = "00008130-0012318E1A10001C";
+
+    #[test]
+    fn labels_devices() {
+        assert_eq!(
+            device_label(&["Liam 的 iPhone", "iPhone16,1"]),
+            "Liam 的 iPhone iPhone16,1"
+        );
+        assert_eq!(device_label(&["", "  "]), "iPhone");
+        assert_eq!(device_label(&["<script>"]), "script");
+        assert_eq!(device_label(&[&"a".repeat(60)]).len(), 40);
+    }
 
     #[test]
     fn normalizes_page_urls() {

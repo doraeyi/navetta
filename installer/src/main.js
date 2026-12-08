@@ -41,6 +41,8 @@ const state = {
   refreshing: null,
   station: null,
   stationBusy: false,
+  stationUsb: false,
+  stationDevices: [],
   stationStep: null,
   requests: [],
 };
@@ -488,6 +490,8 @@ async function installUpdate() {
 // ───── 簽名站（開發者） ─────
 
 const STATION_STEPS = ['download', 'sign', 'upload'];
+// 接線安裝多一步：簽好上傳後用 USB 裝進 iPhone
+const STATION_USB_STEPS = [...STATION_STEPS, 'install'];
 
 async function showStation() {
   state.view = 'station';
@@ -500,6 +504,43 @@ async function loadStation() {
   state.station = await invoke('station_status').catch(() => null);
   renderStation();
   if (state.station?.configured && state.station.info) loadRequests();
+  if (state.station?.configured) loadStationDevices();
+}
+
+async function loadStationDevices() {
+  state.stationDevices = await invoke('devices').catch(() => []);
+  renderStationDevices();
+}
+
+function renderStationDevices() {
+  const list = state.stationDevices ?? [];
+  $('#station-devices-empty').hidden = list.length > 0;
+  $('#station-devices').replaceChildren(
+    ...list.map((d) => {
+      const li = el('li', 'app');
+      const info = el('div', 'info');
+      const title = el('div', 'title');
+      title.append(el('strong', '', describeDevice(d)));
+      title.append(el('span', `badge ${d.trusted ? 'ok' : 'bad'}`, d.trusted ? t('device.trusted') : t('device.untrusted')));
+      info.append(title, el('span', 'udid', d.udid));
+      const install = el('button', '', t('station.usbInstall'));
+      install.type = 'button';
+      install.disabled = state.stationBusy || !d.trusted;
+      install.addEventListener('click', () => usbInstall(d));
+      const actions = el('div', 'actions');
+      actions.append(install);
+      li.append(appIcon(d.name || 'iPhone', null), info, actions);
+      return li;
+    }),
+  );
+}
+
+function usbInstall(d) {
+  const name = d.name || 'iPhone';
+  state.stationUsb = true;
+  stationTask(t('station.usbInstalling', { name }), () => invoke('station_usb_install', { udid: d.udid }), () =>
+    t('station.usbDone', { name }),
+  );
 }
 
 function renderStation() {
@@ -507,6 +548,7 @@ function renderStation() {
   const configured = Boolean(v?.configured);
   $('#station-card').hidden = !configured;
   $('#station-requests-box').hidden = !configured || !v.info;
+  $('#station-usb-box').hidden = !configured || !(v.info || v.team_id);
   $('#station-reset').hidden = !configured;
   if (!configured) $('#station-settings').open = true;
   if (v) {
@@ -539,10 +581,11 @@ function renderStation() {
 function renderStationProgress() {
   const step = state.stationStep;
   const list = $('#station-progress');
-  list.hidden = !state.stationBusy || !STATION_STEPS.includes(step);
-  const at = STATION_STEPS.indexOf(step);
+  const steps = state.stationUsb ? STATION_USB_STEPS : STATION_STEPS;
+  list.hidden = !state.stationBusy || !steps.includes(step);
+  const at = steps.indexOf(step);
   list.replaceChildren(
-    ...STATION_STEPS.map((id, i) => el('li', i < at ? 'done' : i === at ? 'current' : 'todo', t(`station.step.${id}`))),
+    ...steps.map((id, i) => el('li', i < at ? 'done' : i === at ? 'current' : 'todo', t(`station.step.${id}`))),
   );
 }
 
@@ -591,6 +634,7 @@ async function stationTask(running, task, done) {
   setStatus($('#station-status'), running);
   renderStation();
   renderRequests();
+  renderStationDevices();
   try {
     await task();
     setStatus($('#station-status'), done(), 'ok');
@@ -599,6 +643,7 @@ async function stationTask(running, task, done) {
   } finally {
     state.stationBusy = false;
     state.stationStep = null;
+    state.stationUsb = false;
     await loadStation();
   }
 }
@@ -728,6 +773,7 @@ $('#update-check').addEventListener('click', checkUpdate);
 $('#open-station').addEventListener('click', showStation);
 $('#station-back').addEventListener('click', () => (state.managed.length ? showHome() : showWizard()));
 $('#station-form').addEventListener('submit', saveStation);
+$('#station-devices-refresh').addEventListener('click', loadStationDevices);
 $('#station-sign').addEventListener('click', () =>
   stationTask(t('station.signing'), () => invoke('station_sign_now'), () => t('station.done')),
 );
@@ -787,6 +833,7 @@ $('#language').addEventListener('change', async (e) => {
   } else if (state.view === 'station') {
     renderStation();
     renderRequests();
+    renderStationDevices();
   } else {
     // 重新進入目前這一步，讓狀態文字換成新的語言
     if (!state.installing) onEnter(STEPS[state.step].id);

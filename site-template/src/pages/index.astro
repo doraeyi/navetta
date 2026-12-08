@@ -22,7 +22,6 @@ const apkVariants = downloads.apk_variants ?? [];
 const hasWeb = Boolean(downloads.pwa);
 // 開發者簽名模式：已登記的 iPhone 點連結直接安裝（舊版 CLI 沒有這兩個欄位）
 const ota = downloads.ota ?? null;
-const udidRequest = downloads.udid_request ?? null;
 const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
 ---
 <!doctype html>
@@ -81,10 +80,8 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
               <Fragment>
                 <div class="buttons">
                   <a class="button primary" href={ota}>{s.ios_ota}</a>
-                  {udidRequest && <a class="button" href={udidRequest}>{s.ios_udid}</a>}
                 </div>
                 <p class="help">{s.ios_ota_steps}</p>
-                {udidRequest && <p class="help">{s.ios_udid_help}</p>}
               </Fragment>
             )}
             {ota ? (

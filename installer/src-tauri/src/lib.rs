@@ -213,6 +213,7 @@ pub fn run() {
             station::station_requests,
             station::station_approve,
             station::station_reject,
+            station::station_usb_install,
             station::station_reset,
             lang::get_language,
             lang::set_language,
