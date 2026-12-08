@@ -107,6 +107,20 @@ jobs:
             # 0.0.0 算出的 build number 是 0，Android 不接受，改用執行編號
             echo "build=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
           fi
+      # GitHub Pages 用 commit 辨識部署版本：同一個 commit 再發一版，部署會回報成功，
+      # 但下載頁還是舊的，所以先擋下來
+      - name: 檢查這個 commit 沒發過版
+        if: inputs.publish && github.ref_type == 'tag'
+        run: |
+          others=$(git ls-remote --tags origin 'v*' \
+            | awk -v sha="$GITHUB_SHA" -v me="refs/tags/$GITHUB_REF_NAME" '
+                { ref = $2; sub(/\^\{\}$/, "", ref) }
+                $1 == sha && ref != me { sub(/^refs\/tags\//, "", ref); print ref }' \
+            | sort -u | paste -sd, -)
+          if [[ -n "$others" ]]; then
+            echo "::error::這個 commit 已經發過版（$others）。GitHub Pages 不會為同一個 commit 更新下載頁，請先加一個 commit 再推新的 tag。"
+            exit 1
+          fi
       - name: 算出版本號
         id: version
         working-directory: ${{ inputs.app-dir }}
