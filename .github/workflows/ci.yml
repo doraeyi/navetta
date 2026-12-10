@@ -85,6 +85,12 @@ jobs:
       # 新版 Flutter 的棄用提示（info）不讓 CI 失敗，warning 與 error 仍會
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - name: App 內更新提醒套件
+        working-directory: packages/openship_update
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
 
   release-dry-run:
     name: 完整發布流程（不發布）

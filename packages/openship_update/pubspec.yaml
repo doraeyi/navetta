@@ -1,0 +1,25 @@
+name: openship_update
+description: >-
+  給用 OpenShip 開發者簽名發佈的 iOS App 用：簽名快到期或有新版時，
+  在 App 裡提醒使用者，按一下就更新，不用再開下載頁。
+version: 0.1.0
+repository: https://github.com/doraeyi/openship/tree/main/packages/openship_update
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  package_info_plus: ">=8.0.0 <10.0.0"
+  url_launcher: ^6.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_lints: ^4.0.0

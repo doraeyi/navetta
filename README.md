@@ -49,7 +49,7 @@
 
 ### 🧑‍💻 開發者簽名模式：用戶不用自己的電腦（實驗性）
 
-不想讓用戶自己簽，也可以由開發者的電腦每週簽好。每支 iPhone 第一次拿到開發者的電腦，在 OpenShip「簽名站」接線安裝一次（iPhone 的限制），之後用戶在下載頁按「直接安裝／更新」就會更新，**不用自己的電腦、不用 Apple ID**。簽名站會在到期前自動重簽、發新版時自動重簽。適合見得到面的小範圍使用，做法見 [開發者簽名模式](https://doraeyi.github.io/openship/zh-TW/dev/developer-signing/)。
+不想讓用戶自己簽，也可以由開發者的電腦每週簽好。每支 iPhone 第一次拿到開發者的電腦，在 OpenShip「簽名站」接線安裝一次（iPhone 的限制），之後用戶在下載頁按「直接安裝／更新」就會更新，**不用自己的電腦、不用 Apple ID**。簽名站會在到期前自動重簽、發新版時自動重簽。適合見得到面的小範圍使用，做法見 [開發者簽名模式](https://doraeyi.github.io/openship/zh-TW/dev/developer-signing/)。Flutter app 可以再接上 [`openship_update` 套件](https://doraeyi.github.io/openship/zh-TW/dev/in-app-update/)，讓 app 自己提醒用戶更新，用戶在 app 裡按一下就好。
 
 ### 和其他做法比較
 
@@ -225,6 +225,7 @@ openship/
 ├─ installer/              # Windows 安裝精靈（Tauri 2）
 ├─ site-template/          # 下載頁範本（Astro）
 ├─ udid-service/           # 開發者簽名模式選用的 iPhone 網頁登記服務（Cloudflare Workers）
+├─ packages/openship_update/ # Flutter 套件：開發者簽名的 app 在 app 裡提醒更新
 ├─ docs/                   # 中英文文件站（Astro）
 ├─ examples/flutter-hello/ # 範例 app，CI 用它跑完整發布流程
 ├─ template-repo/          # 新專案範本的 OpenShip 設定

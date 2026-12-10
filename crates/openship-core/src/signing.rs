@@ -15,6 +15,35 @@ use crate::source::SiteUrls;
 pub const SIGNED_ASSET: &str = "signed.ipa";
 pub const MANIFEST_FILE: &str = "manifest.plist";
 pub const SIGNING_FILE: &str = "signing.json";
+/// 簽名站跟簽好的 IPA 一起上傳到同一個 release，App 裡的 openship_update 套件讀它判斷有沒有新的簽名。
+pub const SIGNED_STATUS: &str = "signed.json";
+
+/// `signed.json` 的內容：release 裡那份簽名版是哪一版、什麼時候到期。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SignedStatus {
+    pub version: String,
+    /// Unix 秒數
+    pub signed_at: i64,
+    /// 描述檔的到期時間，Unix 秒數
+    pub expires_at: i64,
+}
+
+/// 從 `embedded.mobileprovision` 讀出描述檔的到期時間（Unix 秒數）。
+/// 檔案是 CMS 簽章包著一份 XML plist，只取 plist 那段來解析。
+pub fn profile_expiry(provision: &[u8]) -> Option<i64> {
+    let start = find(provision, b"<?xml")?;
+    let end = find(&provision[start..], b"</plist>")? + start + b"</plist>".len();
+    let dict: plist::Dictionary = plist::from_bytes(&provision[start..end]).ok()?;
+    let date = dict.get("ExpirationDate")?.as_date()?;
+    let since = std::time::SystemTime::from(date)
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    i64::try_from(since.as_secs()).ok()
+}
+
+fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    haystack.windows(needle.len()).position(|w| w == needle)
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SigningInfo {
@@ -143,6 +172,32 @@ pub fn manifest_plist(info: &SigningInfo) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_profile_expiry() {
+        let mut bytes = vec![0x30, 0x82, 0xff];
+        bytes.extend_from_slice(
+            br#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CreationDate</key><date>2026-12-03T02:00:00Z</date>
+<key>ExpirationDate</key><date>2026-12-10T02:00:00Z</date>
+</dict></plist>"#,
+        );
+        bytes.extend_from_slice(&[0xa0, 0x82, 0x00]);
+        assert_eq!(profile_expiry(&bytes), Some(1_796_868_000));
+        assert_eq!(profile_expiry(b"no plist here"), None);
+    }
+
+    #[test]
+    fn signed_status_round_trips() {
+        let s = SignedStatus {
+            version: "0.2.6".into(),
+            signed_at: 1,
+            expires_at: 2,
+        };
+        let json = serde_json::to_string(&s).unwrap();
+        assert_eq!(json, r#"{"version":"0.2.6","signed_at":1,"expires_at":2}"#);
+    }
 
     fn cfg(extra: &str) -> Config {
         Config::parse(&format!(

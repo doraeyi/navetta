@@ -49,7 +49,7 @@ Free signatures expire every 7 days, which is why most people give up on sideloa
 
 ### 🧑‍💻 Developer signing: users don't need their own PC (experimental)
 
-If you'd rather not have users sign the app themselves, your own PC can sign it every week. Each iPhone is installed once over USB in the OpenShip signing station on your PC (an iPhone limit), and from then on users tap "Install or update directly" on the download page to update. **No PC and no Apple ID on their side.** The station re-signs before the signature expires and whenever you publish a new version. It suits small groups who can meet in person; see [Developer signing](https://doraeyi.github.io/openship/en/dev/developer-signing/).
+If you'd rather not have users sign the app themselves, your own PC can sign it every week. Each iPhone is installed once over USB in the OpenShip signing station on your PC (an iPhone limit), and from then on users tap "Install or update directly" on the download page to update. **No PC and no Apple ID on their side.** The station re-signs before the signature expires and whenever you publish a new version. It suits small groups who can meet in person; see [Developer signing](https://doraeyi.github.io/openship/en/dev/developer-signing/). Flutter apps can also add the [`openship_update` package](https://doraeyi.github.io/openship/en/dev/in-app-update/) so the app reminds users itself and they update with one tap inside it.
 
 ### Compared with other options
 
@@ -225,6 +225,7 @@ openship/
 ├─ installer/              # Windows installer (Tauri 2)
 ├─ site-template/          # download page template (Astro)
 ├─ udid-service/           # optional web registration service for developer signing (Cloudflare Workers)
+├─ packages/openship_update/ # Flutter package: in-app update prompts for developer-signed apps
 ├─ docs/                   # English and Chinese docs site (Astro)
 ├─ examples/flutter-hello/ # sample app; CI runs the full release flow with it
 ├─ template-repo/          # OpenShip files for the new-project template

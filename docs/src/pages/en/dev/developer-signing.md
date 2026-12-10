@@ -74,6 +74,8 @@ From then on the station stays in the system tray: it re-signs on day 5 (free si
 1. First time: hand the iPhone to the developer to install over USB.
 2. Within every 7 days, open the download page in Safari, tap "Install or update directly", then "Install". **There's no prompt after that**; the app updates in the background on the Home Screen.
 
+So users don't have to remember the download page, add [in-app update prompts](../in-app-update/) to your app: it reminds them, and they tap Update inside the app.
+
 ## Optional: UDID service
 
 `udid-service/` is a small Cloudflare Workers service that lets users install a profile on a web page and send an iPhone registration request (opened as a GitHub issue) for the signing station to approve. Since the first install needs USB anyway, and installing over USB registers the iPhone automatically, **most setups don't need it**. See [udid-service/README.md](https://github.com/doraeyi/openship/tree/main/udid-service) to deploy it, and put its URL in `ios.developer_signing.udid_service`.

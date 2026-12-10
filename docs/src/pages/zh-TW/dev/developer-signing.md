@@ -74,6 +74,8 @@ ios:
 1. 第一次：把 iPhone 拿給開發者接線安裝。
 2. 之後每 7 天內，用 Safari 打開下載頁按「直接安裝／更新」，再按「安裝」。**按下後不會有任何提示**，app 會在主畫面背景更新。
 
+不想讓用戶記得回下載頁的話，可以在 app 裡接上 [App 內更新提醒](../in-app-update/)，讓 app 自己提醒用戶，用戶在 app 裡按「更新」就好。
+
 ## 選用：UDID 小服務
 
 `udid-service/` 是一個 Cloudflare Workers 小服務，讓用戶在網頁上安裝描述檔、送出 iPhone 登記申請（會開成 GitHub issue），簽名站可以先核准登記。因為第一次安裝本來就要接線，而接線安裝會自動登記，**大多數情況用不到**。部署方式見 [udid-service/README.md](https://github.com/doraeyi/openship/tree/main/udid-service)，網址填在 `ios.developer_signing.udid_service`。

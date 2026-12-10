@@ -11,7 +11,9 @@
 use std::path::{Path, PathBuf};
 
 use isideload::dev::devices::DevicesApi;
-use openship_core::signing::{SIGNING_FILE, SigningInfo};
+use openship_core::signing::{
+    SIGNED_STATUS, SIGNING_FILE, SignedStatus, SigningInfo, profile_expiry,
+};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -354,12 +356,14 @@ impl GitHub {
     }
 
     /// 先用暫時的檔名上傳，再刪掉舊檔、改名，讓安裝連結失效的時間降到最短。
+    /// `note` 有給才更新 release 說明。
     async fn upload(
         &self,
         tag: &str,
         asset: &str,
+        content_type: &str,
         bytes: Vec<u8>,
-        note: &str,
+        note: Option<&str>,
     ) -> Result<(), InstallError> {
         let release = self.release(tag).await?;
         let id = release["id"].as_u64().ok_or_else(|| other("release id"))?;
@@ -368,11 +372,11 @@ impl GitHub {
             .and_then(|u| u.split('{').next())
             .ok_or_else(|| other("upload_url"))?
             .to_string();
-        let temp = format!("upload-{}.ipa", sideload::now());
+        let temp = format!("upload-{}-{asset}", sideload::now());
         let uploaded: serde_json::Value = self
             .send(
                 self.request(reqwest::Method::POST, &format!("{upload_url}?name={temp}"))
-                    .header("content-type", "application/octet-stream")
+                    .header("content-type", content_type)
                     .body(bytes),
             )
             .await?
@@ -382,7 +386,7 @@ impl GitHub {
         let new_id = uploaded["id"].as_u64().ok_or_else(|| other("asset id"))?;
         for old in release["assets"].as_array().into_iter().flatten() {
             let name = old["name"].as_str().unwrap_or_default();
-            if (name == asset || name.starts_with("upload-"))
+            if (name == asset || (name.starts_with("upload-") && name != temp))
                 && let Some(old_id) = old["id"].as_u64()
             {
                 self.send(self.request(
@@ -400,14 +404,16 @@ impl GitHub {
             .json(&serde_json::json!({ "name": asset })),
         )
         .await?;
-        self.send(
-            self.request(
-                reqwest::Method::PATCH,
-                &self.api(&format!("/releases/{id}")),
+        if let Some(note) = note {
+            self.send(
+                self.request(
+                    reqwest::Method::PATCH,
+                    &self.api(&format!("/releases/{id}")),
+                )
+                .json(&serde_json::json!({ "body": note })),
             )
-            .json(&serde_json::json!({ "body": note })),
-        )
-        .await?;
+            .await?;
+        }
         Ok(())
     }
 }
@@ -544,6 +550,12 @@ async fn sign_and_upload(
         )
         .await
         .map_err(sideload::explain)?;
+    let signed_at = sideload::now();
+    // 用描述檔真正的到期時間；讀不到才用簽名時間加 7 天
+    let expires_at = std::fs::read(signed.join("embedded.mobileprovision"))
+        .ok()
+        .and_then(|b| profile_expiry(&b))
+        .unwrap_or(signed_at + apps::VALID_FOR);
     let bytes = tauri::async_runtime::spawn_blocking(move || {
         let bytes = zip_app(&signed);
         // 解開的暫存資料夾用完就刪
@@ -556,16 +568,34 @@ async fn sign_and_upload(
     .map_err(other)??;
 
     progress(app, "upload");
-    let (version, until) = (
-        &info.version,
-        crate::background::date_text(sideload::now() + apps::VALID_FOR),
-    );
+    let (version, until) = (&info.version, crate::background::date_text(expires_at));
     let note = tr!(
         "OpenShip 簽名站自動上傳的簽名版，請不要刪除。\n\n版本 {version}，可以用到 {until}。",
         "Signed build uploaded by the OpenShip signing station. Please don't delete it.\n\nVersion {version}, valid until {until}."
     );
-    gh.upload(&info.release_tag, &info.asset_name, bytes, &note)
-        .await?;
+    gh.upload(
+        &info.release_tag,
+        &info.asset_name,
+        "application/octet-stream",
+        bytes,
+        Some(&note),
+    )
+    .await?;
+    // IPA 傳好之後才更新 signed.json，App 讀到新的時間時，新的 IPA 一定已經在了
+    let status = SignedStatus {
+        version: info.version.clone(),
+        signed_at,
+        expires_at,
+    };
+    let json = serde_json::to_vec(&status).map_err(other)?;
+    gh.upload(
+        &info.release_tag,
+        SIGNED_STATUS,
+        "application/json",
+        json,
+        None,
+    )
+    .await?;
     progress(app, "done");
     Ok(())
 }
