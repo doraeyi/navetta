@@ -8,239 +8,364 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
+    <!-- 線條圖示：統一 24×24、1.8 粗細，用 <use href="#i-…"> 引用 -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" /></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5" /><path d="M5 19.5h14" /></symbol>
+        <symbol id="i-seal" viewBox="0 0 24 24"><path d="M12 3.5 14.2 5l2.6-.2.9 2.5 2.2 1.4-.8 2.5.8 2.5-2.2 1.4-.9 2.5-2.6-.2L12 20.5 9.8 19l-2.6.2-.9-2.5-2.2-1.4.8-2.5-.8-2.5 2.2-1.4.9-2.5 2.6.2Z" /><path d="m9 12 2 2 4-4" /></symbol>
+        <symbol id="i-cable" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M10.5 18h3" /><path d="M12 21v1.5" /></symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5 6.2 6a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z" /><path d="M4 13.5h4.5l1 2h5l1-2H20" /></symbol>
+        <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="m11 12 8-8m-3 3 2.5 2.5M14 9l2 2" /></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.2m0 13.6V21m9-9h-2.2M5.2 12H3m15.4-6.4-1.6 1.6M7.2 16.8l-1.6 1.6m12.8 0-1.6-1.6M7.2 7.2 5.6 5.6" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3Z" /><path d="M12 10v4" /><path d="M12 17h.01" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" /><path d="M19.5 4.5v4h-4" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" /></symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 6h2" /></symbol>
+        <symbol id="i-computer" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="1.8" /><path d="M9 20h6M12 16v4" /></symbol>
+        <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></symbol>
+        <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
+        <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V14a6.5 6.5 0 0 1-6.5 6.5h-.6a6 6 0 0 1-4.8-2.4L4.3 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5V8.5a1.5 1.5 0 0 0-3 0" /></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></symbol>
+      </defs>
+    </svg>
+
     <!-- 有 data-i18n 的元素，內容會在啟動和切換語言時換成 i18n.js 裡的字串 -->
-    <aside>
+    <aside class="sidebar" id="sidebar">
       <div class="brand">
         <img src="logo.svg" alt="" />
-        <div>
-          <h1>OpenShip</h1>
-          <p class="tagline" data-i18n="brand.tagline">把 app 裝進 iPhone<br />到期前自動續簽</p>
-        </div>
+        <span>OpenShip</span>
       </div>
-      <ol id="steps"></ol>
-      <div class="home-side" id="home-side" hidden>
-        <div class="side-status" id="side-status">
-          <strong><span class="dot on"></span><span id="side-title"></span></strong>
-          <p id="side-text"></p>
+      <nav class="source-list" aria-label="OpenShip">
+        <p class="group-label" data-i18n="nav.mine"></p>
+        <button type="button" class="nav-item" data-page="apps">
+          <span class="tile blue"><svg><use href="#i-apps" /></svg></span>
+          <span class="label" data-i18n="nav.apps"></span>
+          <span class="count" id="nav-apps-badge" hidden></span>
+        </button>
+        <button type="button" class="nav-item" data-page="install">
+          <span class="tile green"><svg><use href="#i-download" /></svg></span>
+          <span class="label" data-i18n="nav.install"></span>
+        </button>
+
+        <div id="nav-dev" hidden>
+          <p class="group-label" data-i18n="nav.dev"></p>
+          <button type="button" class="nav-item" data-page="station">
+            <span class="tile purple"><svg><use href="#i-seal" /></svg></span>
+            <span class="label" data-i18n="nav.station"></span>
+            <span class="count" id="nav-station-badge" hidden></span>
+          </button>
+          <button type="button" class="nav-item" data-page="usb" data-needs-station>
+            <span class="tile orange"><svg><use href="#i-cable" /></svg></span>
+            <span class="label" data-i18n="nav.usb"></span>
+          </button>
+          <button type="button" class="nav-item" data-page="requests" id="nav-requests" hidden>
+            <span class="tile teal"><svg><use href="#i-inbox" /></svg></span>
+            <span class="label" data-i18n="nav.requests"></span>
+            <span class="count" id="nav-requests-badge" hidden></span>
+          </button>
+          <button type="button" class="nav-item" data-page="station-settings">
+            <span class="tile indigo"><svg><use href="#i-key" /></svg></span>
+            <span class="label" data-i18n="nav.stationSettings"></span>
+          </button>
         </div>
-      </div>
-      <p class="privacy" data-i18n="side.privacy"></p>
-      <button type="button" id="open-station" class="ghost side-link" data-i18n="station.open"></button>
-      <label class="language">
-        <span data-i18n="side.language">語言</span>
-        <select id="language">
-          <option value="zh-TW">繁體中文</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-      <div class="update">
-        <p id="update-status"></p>
-        <div class="actions">
-          <button type="button" id="update-install" hidden data-i18n="update.install"></button>
-          <button type="button" id="update-check" class="secondary" data-i18n="update.check"></button>
-        </div>
+      </nav>
+      <div class="sidebar-foot">
+        <button type="button" class="nav-item" data-page="settings">
+          <span class="tile gray"><svg><use href="#i-gear" /></svg></span>
+          <span class="label" data-i18n="nav.settings"></span>
+          <span class="count dot" id="nav-settings-badge" hidden></span>
+        </button>
       </div>
     </aside>
 
-    <main>
-      <section data-view="home" hidden>
-        <h2 data-i18n="home.title"></h2>
-        <p data-i18n="home.intro"></p>
-        <ul id="app-list" class="apps"></ul>
-        <div class="status" id="home-status"></div>
-        <div class="actions">
-          <button type="button" id="home-add" data-i18n="home.add"></button>
+    <main id="content">
+      <!-- ───── 第一次開啟 ───── -->
+      <section data-page="welcome" class="welcome" hidden>
+        <img class="welcome-logo" src="logo.svg" alt="" />
+        <h1 data-i18n="welcome.title"></h1>
+        <p class="welcome-lead" data-i18n="welcome.lead"></p>
+        <div class="choices">
+          <button type="button" class="choice" id="welcome-user">
+            <span class="tile green big"><svg><use href="#i-phone" /></svg></span>
+            <strong data-i18n="welcome.user"></strong>
+            <span data-i18n="welcome.userText"></span>
+          </button>
+          <button type="button" class="choice" id="welcome-dev">
+            <span class="tile purple big"><svg><use href="#i-seal" /></svg></span>
+            <strong data-i18n="welcome.dev"></strong>
+            <span data-i18n="welcome.devText"></span>
+          </button>
         </div>
-        <div class="settings">
-          <label class="toggle">
-            <span data-i18n="home.autostart"></span>
-            <input type="checkbox" id="autostart" />
-          </label>
-          <div class="account">
-            <p class="hint" id="home-account"></p>
-            <button type="button" id="home-logout" class="secondary" hidden data-i18n="home.logout"></button>
-          </div>
-        </div>
+        <p class="footnote" data-i18n="welcome.later"></p>
       </section>
 
-      <section data-view="station" hidden>
-        <h2 data-i18n="station.title"></h2>
-        <p data-i18n="station.intro"></p>
+      <!-- ───── 我的 App ───── -->
+      <section data-page="apps" hidden>
+        <h1 class="page-title" data-i18n="apps.title"></h1>
+        <div class="hero" id="apps-hero"></div>
+        <div class="banner" id="home-status"></div>
+        <h2 class="group-title" id="apps-list-title" data-i18n="apps.list"></h2>
+        <ul class="group" id="app-list"></ul>
+        <p class="group-foot" id="apps-foot" data-i18n="apps.foot"></p>
+      </section>
 
-        <div id="station-card" class="panel" hidden>
-          <div class="station-head">
-            <div>
-              <strong id="station-app"></strong>
-              <p class="hint" id="station-signed"></p>
+      <!-- ───── 安裝 App（精靈） ───── -->
+      <section data-page="install" class="wizard" hidden>
+        <div class="wizard-head">
+          <h1 class="page-title" id="wizard-title"></h1>
+          <p class="wizard-count" id="wizard-count"></p>
+          <ol class="segments" id="steps" aria-hidden="true"></ol>
+        </div>
+
+        <div class="wizard-body">
+          <div data-step="env" hidden>
+            <p class="lead" data-i18n="env.intro"></p>
+            <div class="hero compact" id="env-hero"></div>
+            <div class="button-row" id="env-actions">
+              <button type="button" class="btn" data-link="apple-devices" data-i18n="env.appleDevices"></button>
+              <button type="button" class="btn" data-link="itunes" data-i18n="env.itunes"></button>
+              <button type="button" class="btn plain" id="env-retry" data-i18n="env.retry"></button>
             </div>
-            <button type="button" id="station-sign" data-i18n="station.sign"></button>
           </div>
-          <ol id="station-progress" class="progress" hidden></ol>
-          <p class="warn" id="station-error" hidden></p>
-          <div id="station-team" class="notice" hidden></div>
-          <p class="hint" id="station-meta"></p>
-        </div>
-        <div class="status" id="station-status"></div>
 
-        <div id="station-usb-box" hidden>
-          <h3 data-i18n="station.usbTitle"></h3>
-          <p class="hint" data-i18n="station.usbHint"></p>
-          <ul id="station-devices" class="apps"></ul>
-          <p class="hint" id="station-devices-empty" data-i18n="station.noDevices"></p>
-          <button type="button" id="station-devices-refresh" class="ghost" data-i18n="station.refreshDevices"></button>
+          <div data-step="device" hidden>
+            <ol class="howto">
+              <li data-i18n="device.howto1"></li>
+              <li data-i18n="device.howto2"></li>
+            </ol>
+            <h2 class="group-title" data-i18n="device.found"></h2>
+            <ul class="group pickable" id="device-list"></ul>
+            <p class="group-foot" id="device-hint"></p>
+            <p class="group-foot" data-i18n="device.wifiHint"></p>
+          </div>
+
+          <div data-step="account" hidden>
+            <p class="lead" data-i18n="account.intro"></p>
+            <div class="group" id="saved-login" hidden>
+              <div class="row">
+                <span class="tile blue"><svg><use href="#i-person" /></svg></span>
+                <div class="row-main"><span class="row-sub" data-i18n="account.saved"></span><strong id="saved-email"></strong></div>
+              </div>
+              <div class="row">
+                <button type="button" class="btn plain" id="saved-other" data-i18n="account.other"></button>
+              </div>
+            </div>
+            <form id="login-form" class="group form" autocomplete="off">
+              <label class="field">
+                <span>Apple ID</span>
+                <input id="apple-id" type="email" placeholder="name@example.com" spellcheck="false" required />
+              </label>
+              <label class="field">
+                <span data-i18n="account.password"></span>
+                <input id="apple-password" type="password" required />
+              </label>
+              <label class="field check">
+                <input type="checkbox" id="remember" checked />
+                <span data-i18n="account.remember"></span>
+              </label>
+            </form>
+            <div class="banner" id="login-status"></div>
+            <details class="disclosure">
+              <summary data-i18n="account.faq"></summary>
+              <p data-i18n="account.faq1"></p>
+              <p data-i18n="account.faq2"></p>
+            </details>
+          </div>
+
+          <div data-step="app" hidden>
+            <p class="lead" data-i18n="source.intro"></p>
+            <div class="search">
+              <svg><use href="#i-link" /></svg>
+              <input id="source-url" type="text" inputmode="url" placeholder="https://user.github.io/app/" spellcheck="false" />
+              <button type="button" class="btn" id="source-load" data-i18n="source.load"></button>
+            </div>
+            <div class="banner" id="source-status"></div>
+            <ul class="group pickable" id="source-apps"></ul>
+          </div>
+
+          <div data-step="install" hidden>
+            <p class="lead" data-i18n="install.intro"></p>
+            <div class="group app-summary" id="install-summary"></div>
+            <ol class="checklist" id="install-steps"></ol>
+            <div class="banner" id="install-status"></div>
+          </div>
+
+          <div data-step="phone" hidden>
+            <p class="lead" data-i18n="phone.intro"></p>
+            <ol class="howto">
+              <li id="devmode-item">
+                <span data-i18n="phone.devmode"></span>
+                <div class="inline-status" id="devmode-status"></div>
+                <div class="button-row" id="devmode-actions">
+                  <button type="button" class="btn small" id="devmode-reveal" data-i18n="phone.reveal"></button>
+                </div>
+              </li>
+              <li data-i18n="phone.trust"></li>
+              <li data-i18n="phone.open"></li>
+            </ol>
+          </div>
         </div>
 
-        <div id="station-requests-box" hidden>
-          <h3 data-i18n="station.requests"></h3>
-          <ul id="station-requests" class="apps"></ul>
-          <p class="hint" id="station-requests-empty" data-i18n="station.noRequests"></p>
-        </div>
+        <footer class="wizard-foot" id="wizard-nav">
+          <button type="button" class="btn plain" id="back"></button>
+          <span class="why" id="next-why"></span>
+          <button type="button" class="btn primary" id="next"></button>
+        </footer>
+      </section>
 
-        <details id="station-settings">
-          <summary data-i18n="station.settings"></summary>
-          <form id="station-form" autocomplete="off">
-            <label for="station-page" data-i18n="station.page"></label>
+      <!-- ───── 簽名狀態 ───── -->
+      <section data-page="station" hidden>
+        <h1 class="page-title" data-i18n="station.title"></h1>
+        <div class="hero" id="station-hero"></div>
+        <ol class="checklist" id="station-progress" hidden></ol>
+        <div class="banner" id="station-status"></div>
+        <div class="notice" id="station-team" hidden></div>
+        <h2 class="group-title" data-i18n="station.details"></h2>
+        <ul class="group" id="station-details"></ul>
+        <p class="group-foot" data-i18n="station.auto"></p>
+      </section>
+
+      <!-- ───── 接線安裝 ───── -->
+      <section data-page="usb" hidden>
+        <h1 class="page-title" data-i18n="usb.title"></h1>
+        <div class="hero" id="usb-hero"></div>
+        <ol class="checklist" id="usb-progress" hidden></ol>
+        <div class="banner" id="usb-status"></div>
+        <div class="title-row">
+          <h2 class="group-title" data-i18n="usb.devices"></h2>
+          <button type="button" class="btn plain small" id="station-devices-refresh">
+            <svg><use href="#i-refresh" /></svg><span data-i18n="station.refreshDevices"></span>
+          </button>
+        </div>
+        <ul class="group" id="station-devices"></ul>
+        <h2 class="group-title" data-i18n="usb.when"></h2>
+        <ul class="group facts">
+          <li class="row"><span class="tile gray"><svg><use href="#i-cable" /></svg></span><span class="row-main" data-i18n="usb.when1"></span></li>
+          <li class="row"><span class="tile gray"><svg><use href="#i-download" /></svg></span><span class="row-main" data-i18n="usb.when2"></span></li>
+          <li class="row"><span class="tile gray"><svg><use href="#i-alert" /></svg></span><span class="row-main" data-i18n="usb.when3"></span></li>
+        </ul>
+      </section>
+
+      <!-- ───── iPhone 申請 ───── -->
+      <section data-page="requests" hidden>
+        <h1 class="page-title" data-i18n="requests.title"></h1>
+        <div class="hero" id="requests-hero"></div>
+        <div class="banner" id="requests-status"></div>
+        <ul class="group" id="station-requests"></ul>
+        <p class="group-foot" data-i18n="requests.foot"></p>
+      </section>
+
+      <!-- ───── 簽名站設定 ───── -->
+      <section data-page="station-settings" hidden>
+        <h1 class="page-title" data-i18n="nav.stationSettings"></h1>
+        <p class="lead" data-i18n="station.setupIntro"></p>
+        <form id="station-form" class="group form" autocomplete="off">
+          <label class="field">
+            <span data-i18n="station.page"></span>
             <input id="station-page" type="text" inputmode="url" placeholder="https://user.github.io/app/" spellcheck="false" required />
-            <label for="station-token" data-i18n="station.token"></label>
-            <input id="station-token" type="password" placeholder="github_pat_…" spellcheck="false" />
-            <p class="hint" data-i18n="station.tokenHint"></p>
-            <label for="station-email" data-i18n="station.email"></label>
-            <input id="station-email" type="email" placeholder="name@example.com" spellcheck="false" />
-            <label for="station-password" data-i18n="account.password"></label>
-            <input id="station-password" type="password" />
-            <p class="hint" data-i18n="station.emailHint"></p>
-            <div class="actions">
-              <button type="submit" id="station-save" data-i18n="station.save"></button>
-              <button type="button" id="station-reset" class="ghost" data-i18n="station.reset" hidden></button>
-            </div>
-          </form>
-        </details>
-
-        <div class="actions">
-          <button type="button" id="station-back" class="secondary" data-i18n="station.back"></button>
-        </div>
-      </section>
-
-      <section data-step="env" hidden>
-        <h2 data-i18n="step.env"></h2>
-        <p data-i18n="env.intro"></p>
-        <div class="status" id="env-status"></div>
-        <div class="actions">
-          <button type="button" data-link="apple-devices" data-i18n="env.appleDevices"></button>
-          <button type="button" data-link="itunes" class="secondary" data-i18n="env.itunes"></button>
-          <button type="button" id="env-retry" class="secondary" data-i18n="env.retry"></button>
-        </div>
-      </section>
-
-      <section data-step="device" hidden>
-        <h2 data-i18n="step.device"></h2>
-        <ol class="howto">
-          <li data-i18n="device.howto1"></li>
-          <li data-i18n="device.howto2"></li>
-          <li data-i18n="device.howto3"></li>
-        </ol>
-        <p class="hint" data-i18n="device.wifiHint"></p>
-        <ul id="device-list" class="devices"></ul>
-        <p class="hint" id="device-hint"></p>
-      </section>
-
-      <section data-step="account" hidden>
-        <h2 data-i18n="step.account"></h2>
-        <p data-i18n="account.intro"></p>
-        <div id="saved-login" class="panel" hidden>
-          <p><span data-i18n="account.saved"></span> <strong id="saved-email"></strong></p>
-          <div class="actions">
-            <button type="button" id="saved-use" data-i18n="account.useSaved"></button>
-            <button type="button" id="saved-other" class="secondary" data-i18n="account.other"></button>
-          </div>
-        </div>
-        <form id="login-form" autocomplete="off">
-          <label for="apple-id">Apple ID</label>
-          <input id="apple-id" type="email" placeholder="name@example.com" spellcheck="false" required />
-          <label for="apple-password" data-i18n="account.password"></label>
-          <input id="apple-password" type="password" required />
-          <label class="toggle">
-            <input type="checkbox" id="remember" checked />
-            <span data-i18n="account.remember"></span>
           </label>
-          <div class="actions">
-            <button type="submit" id="login-submit" data-i18n="account.submit"></button>
+          <label class="field">
+            <span data-i18n="station.token"></span>
+            <input id="station-token" type="password" placeholder="github_pat_…" spellcheck="false" />
+            <small data-i18n="station.tokenHint"></small>
+          </label>
+          <label class="field">
+            <span data-i18n="station.email"></span>
+            <input id="station-email" type="email" placeholder="name@example.com" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span data-i18n="account.password"></span>
+            <input id="station-password" type="password" />
+            <small data-i18n="station.emailHint"></small>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn primary" id="station-save" data-i18n="station.save"></button>
           </div>
         </form>
-        <div class="status" id="login-status"></div>
-        <details>
-          <summary data-i18n="account.faq"></summary>
-          <p data-i18n="account.faq1"></p>
-          <p data-i18n="account.faq2"></p>
-        </details>
-      </section>
-
-      <section data-step="app" hidden>
-        <h2 data-i18n="step.app"></h2>
-        <p data-i18n="source.intro"></p>
-        <div class="row">
-          <input id="source-url" type="text" inputmode="url" placeholder="https://user.github.io/app/" spellcheck="false" />
-          <button type="button" id="source-load" data-i18n="source.load"></button>
+        <div class="banner" id="station-settings-status"></div>
+        <div class="group danger-zone" id="station-reset-box" hidden>
+          <div class="row">
+            <div class="row-main"><strong data-i18n="station.reset"></strong><span class="row-sub" data-i18n="station.resetText"></span></div>
+            <button type="button" class="btn destructive" id="station-reset" data-i18n="station.resetButton"></button>
+          </div>
         </div>
-        <div class="status" id="source-status"></div>
-        <ul id="source-apps" class="apps choose"></ul>
       </section>
 
-      <section data-step="install" hidden>
-        <h2><span data-i18n="install.title"></span> <span id="install-name">app</span></h2>
-        <p data-i18n="install.intro"></p>
-        <ol id="install-steps" class="progress"></ol>
-        <div class="actions">
-          <button type="button" id="install-start"></button>
+      <!-- ───── 設定 ───── -->
+      <section data-page="settings" hidden>
+        <h1 class="page-title" data-i18n="nav.settings"></h1>
+
+        <h2 class="group-title" data-i18n="settings.resign"></h2>
+        <div class="group">
+          <label class="row switch-row">
+            <div class="row-main"><span data-i18n="home.autostart"></span><span class="row-sub" data-i18n="home.autostartHint"></span></div>
+            <input type="checkbox" class="switch" id="autostart" />
+          </label>
+          <div class="row">
+            <div class="row-main"><span data-i18n="settings.appleId"></span><span class="row-sub" id="home-account"></span></div>
+            <button type="button" class="btn small" id="home-logout" hidden data-i18n="home.logout"></button>
+          </div>
         </div>
-        <div class="status" id="install-status"></div>
-      </section>
+        <div class="banner" id="settings-status"></div>
 
-      <section data-step="phone" hidden>
-        <h2 data-i18n="step.phone"></h2>
-        <p data-i18n="phone.intro"></p>
-        <ol class="howto">
-          <li id="devmode-item">
-            <span data-i18n="phone.devmode"></span>
-            <div class="status" id="devmode-status"></div>
-            <div class="actions" id="devmode-actions">
-              <button type="button" id="devmode-reveal" class="secondary" data-i18n="phone.reveal"></button>
-            </div>
-          </li>
-          <li data-i18n="phone.trust"></li>
-          <li data-i18n="phone.open"></li>
-        </ol>
-        <p class="done" data-i18n="phone.done"></p>
-      </section>
+        <h2 class="group-title" data-i18n="settings.general"></h2>
+        <div class="group">
+          <label class="row">
+            <span class="row-main" data-i18n="side.language"></span>
+            <select id="language">
+              <option value="zh-TW">繁體中文</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label class="row switch-row">
+            <div class="row-main"><span data-i18n="settings.devTools"></span><span class="row-sub" data-i18n="settings.devToolsHint"></span></div>
+            <input type="checkbox" class="switch" id="dev-tools" />
+          </label>
+        </div>
 
-      <nav id="wizard-nav">
-        <button type="button" id="back" class="secondary"></button>
-        <button type="button" id="next"></button>
-      </nav>
+        <h2 class="group-title" data-i18n="settings.update"></h2>
+        <div class="group">
+          <div class="row">
+            <div class="row-main"><span>OpenShip</span><span class="row-sub" id="update-status"></span></div>
+            <button type="button" class="btn primary small" id="update-install" hidden></button>
+            <button type="button" class="btn small" id="update-check" data-i18n="update.check"></button>
+          </div>
+        </div>
+
+        <h2 class="group-title" data-i18n="settings.privacy"></h2>
+        <p class="group-foot prose" data-i18n="side.privacy"></p>
+      </section>
     </main>
 
-    <div id="tfa" class="modal" hidden>
-      <div class="panel">
+    <div id="tfa" class="sheet-backdrop" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tfa-title">
+        <span class="tile blue big"><svg><use href="#i-person" /></svg></span>
+        <h2 id="tfa-title" data-i18n="tfa.title"></h2>
         <p data-i18n="tfa.prompt"></p>
-        <p class="warn" id="tfa-error" hidden></p>
-        <div class="row">
-          <input id="tfa-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
-          <button type="button" id="tfa-submit" data-i18n="tfa.submit"></button>
-        </div>
-        <div class="actions" id="tfa-sms"></div>
-        <div class="actions">
-          <button type="button" id="tfa-cancel" class="secondary" data-i18n="tfa.cancel"></button>
+        <p class="sheet-error" id="tfa-error" hidden></p>
+        <input id="tfa-code" class="code-input" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code" />
+        <div class="sheet-links" id="tfa-sms"></div>
+        <div class="sheet-actions">
+          <button type="button" class="btn" id="tfa-cancel" data-i18n="tfa.cancel"></button>
+          <button type="button" class="btn primary" id="tfa-submit" data-i18n="tfa.submit"></button>
         </div>
       </div>
     </div>
 
-    <div id="certs" class="modal" hidden>
-      <div class="panel">
+    <div id="certs" class="sheet-backdrop" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="certs-title">
+        <span class="tile orange big"><svg><use href="#i-alert" /></svg></span>
+        <h2 id="certs-title" data-i18n="certs.title"></h2>
         <p data-i18n="certs.prompt"></p>
-        <ul id="certs-list" class="checklist"></ul>
-        <div class="actions">
-          <button type="button" id="certs-revoke" data-i18n="certs.revoke"></button>
-          <button type="button" id="certs-cancel" class="secondary" data-i18n="certs.cancel"></button>
+        <ul id="certs-list" class="group cert-list"></ul>
+        <div class="sheet-actions">
+          <button type="button" class="btn" id="certs-cancel" data-i18n="certs.cancel"></button>
+          <button type="button" class="btn primary" id="certs-revoke" data-i18n="certs.revoke"></button>
         </div>
       </div>
     </div>

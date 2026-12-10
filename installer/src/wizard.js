@@ -129,6 +129,41 @@ export function lifePercent(expiresAt, now) {
   return Math.round(Math.min(1, Math.max(0, (expiresAt - now) / (7 * DAY))) * 100);
 }
 
+/**
+ * 「我的 App」頁開頭的狀態：先挑最需要處理的一件事。
+ * 順序：沒有 app → 已過期 → 上次續簽失敗 → 快到期 → 自動續簽暫停 → 一切正常。
+ */
+export function appsVerdict(apps, now, { autostart, saved }) {
+  if (!apps.length) return { kind: 'empty' };
+  const expired = apps.find((a) => expiryState(a.expires_at, now) === 'expired');
+  if (expired) return { kind: 'expired', app: expired };
+  const failed = apps.find((a) => a.last_error);
+  if (failed) return { kind: 'failed', app: failed };
+  const soon = apps.find((a) => expiryState(a.expires_at, now) === 'soon');
+  if (soon) return { kind: 'soon', app: soon };
+  if (!autostart) return { kind: 'paused', reason: 'autostart' };
+  if (!saved) return { kind: 'paused', reason: 'account' };
+  return { kind: 'ok', count: apps.length };
+}
+
+/** Team ID 只有英數字。 */
+export const cleanTeam = (team) => String(team ?? '').replace(/[^A-Za-z0-9]/g, '');
+
+/**
+ * 「簽名狀態」頁開頭的狀態。v 是 Rust 端 station_status 的結果。
+ * 順序：沒設定 → 簽名中 → 缺 Team ID → 上次失敗 → 沒簽過 → 有新版 → 快到期 → 正常。
+ */
+export function stationVerdict(v, busy, now) {
+  if (!v?.configured) return 'none';
+  if (busy) return 'busy';
+  if (cleanTeam(v.team_id) && !v.info) return 'team';
+  if (v.last_error) return 'error';
+  if (!v.signed_at) return 'never';
+  if (v.info && v.signed_version && v.info.version !== v.signed_version) return 'new';
+  if (v.expires_at && expiryState(v.expires_at, now) !== 'ok') return 'expiring';
+  return 'ok';
+}
+
 /** 檔案大小顯示成 MB。 */
 export function sizeText(bytes) {
   return bytes ? `${(bytes / 1048576).toFixed(1)} MB` : '';

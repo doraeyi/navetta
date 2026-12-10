@@ -78,7 +78,7 @@ Also included:
 - **Release history**: `apps.json` and the download page list past versions and their release notes.
 - **Pre-release checks**: `openship validate` compares the bundle id in your config with the native projects, so users don't silently stop receiving updates.
 - **Expiry reminder**: the sample app shows a reminder screen before its signature expires.
-- **English and Chinese**: the download page follows the language in `openship.yaml`, the docs site is available in both, and the installer follows the Windows display language (switchable in the sidebar).
+- **English and Chinese**: the download page follows the language in `openship.yaml`, the docs site is available in both, and the installer follows the Windows display language (switchable in Settings).
 
 ## How it works
 

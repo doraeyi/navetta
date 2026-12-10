@@ -46,9 +46,9 @@ On GitHub, go to **Settings → Developer settings → Fine-grained tokens** and
 
 ## 3. Set up the signing station and get the Team ID
 
-1. Install [OpenShip](https://github.com/doraeyi/openship/releases/latest) on the developer's Windows PC and click "For developers: signing station" in the sidebar.
-2. Enter the download page URL, the GitHub token and the signing Apple ID and password, then click "Save and sign in".
-3. The station shows the Apple ID's **Team ID** (10 letters and digits).
+1. Install [OpenShip](https://github.com/doraeyi/openship/releases/latest) on the developer's Windows PC. On first launch choose "I'm a developer setting up signing"; if you've used it before, turn on "Show developer tools" in Settings and a "Developer" section appears in the sidebar.
+2. In "Station settings", enter the download page URL, the GitHub token and the signing Apple ID and password, then click "Save and sign in".
+3. The "Signing status" page shows the Apple ID's **Team ID** (10 letters and digits) and the settings to add to openship.yaml.
 
 ## 4. Update openship.yaml and release
 
@@ -59,12 +59,12 @@ ios:
     # release_tag: signed   # release that holds the signed IPA, default "signed"
 ```
 
-Push a new version tag. After it's published, the download page's iPhone section shows "Install or update directly". Go back to the signing station and click "Sign and upload now".
+Push a new version tag. After it's published, the download page's iPhone section shows "Install or update directly". Go back to the "Signing status" page and click "Sign and upload now". From then on, the top of that page tells you whether anything needs doing: a blue button only appears when it does.
 
 ## 5. Install on each iPhone over USB once
 
 1. Connect the user's iPhone to the signing station's PC over USB and unlock it. Tap "Trust" when the iPhone asks.
-2. Find the iPhone under "Install over USB" in the signing station and click **"Install over USB"**. The station registers the iPhone, re-signs and uploads, then installs over USB.
+2. Click "Install over USB" in the sidebar, find the iPhone in the list and click **"Install over USB"**. The station registers the iPhone, re-signs and uploads, then installs over USB.
 3. Before opening the app the first time, trust the developer in Settings → General → VPN & Device Management on the iPhone and turn on Developer Mode when asked.
 
 From then on the station stays in the system tray: it re-signs on day 5 (free signing expires after 7 days) and whenever you publish a new version.

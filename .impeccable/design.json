@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T00:00:00Z",
+  "title": "Design System: OpenShip",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "系統藍",
+        "canonical": "#0a7aff",
+        "tonalRamp": [
+          "oklch(15% 0.200 257.8)",
+          "oklch(25% 0.217 257.8)",
+          "oklch(38% 0.217 257.8)",
+          "oklch(50% 0.217 257.8)",
+          "oklch(62% 0.217 257.8)",
+          "oklch(74% 0.217 257.8)",
+          "oklch(85% 0.217 257.8)",
+          "oklch(95% 0.200 257.8)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "系統藍（深色）",
+        "canonical": "#2f8cff",
+        "tonalRamp": [
+          "oklch(15% 0.191 256.2)",
+          "oklch(25% 0.191 256.2)",
+          "oklch(38% 0.191 256.2)",
+          "oklch(50% 0.191 256.2)",
+          "oklch(62% 0.191 256.2)",
+          "oklch(74% 0.191 256.2)",
+          "oklch(85% 0.191 256.2)",
+          "oklch(95% 0.191 256.2)"
+        ]
+      },
+      "ok-tile": {
+        "role": "secondary",
+        "displayName": "狀態綠",
+        "canonical": "#30b354",
+        "tonalRamp": [
+          "oklch(15% 0.175 148.2)",
+          "oklch(25% 0.175 148.2)",
+          "oklch(38% 0.175 148.2)",
+          "oklch(50% 0.175 148.2)",
+          "oklch(62% 0.175 148.2)",
+          "oklch(74% 0.175 148.2)",
+          "oklch(85% 0.175 148.2)",
+          "oklch(95% 0.175 148.2)"
+        ]
+      },
+      "warn-tile": {
+        "role": "secondary",
+        "displayName": "狀態橙",
+        "canonical": "#ff9500",
+        "tonalRamp": [
+          "oklch(15% 0.175 62.6)",
+          "oklch(25% 0.175 62.6)",
+          "oklch(38% 0.175 62.6)",
+          "oklch(50% 0.175 62.6)",
+          "oklch(62% 0.175 62.6)",
+          "oklch(74% 0.175 62.6)",
+          "oklch(85% 0.175 62.6)",
+          "oklch(95% 0.175 62.6)"
+        ]
+      },
+      "bad-tile": {
+        "role": "secondary",
+        "displayName": "狀態紅",
+        "canonical": "#ff3b30",
+        "tonalRamp": [
+          "oklch(15% 0.200 28.7)",
+          "oklch(25% 0.232 28.7)",
+          "oklch(38% 0.232 28.7)",
+          "oklch(50% 0.232 28.7)",
+          "oklch(62% 0.232 28.7)",
+          "oklch(74% 0.232 28.7)",
+          "oklch(85% 0.232 28.7)",
+          "oklch(95% 0.200 28.7)"
+        ]
+      },
+      "tile-purple": {
+        "role": "tertiary",
+        "displayName": "簽名紫",
+        "canonical": "#8e44ec",
+        "tonalRamp": [
+          "oklch(15% 0.200 298.7)",
+          "oklch(25% 0.237 298.7)",
+          "oklch(38% 0.237 298.7)",
+          "oklch(50% 0.237 298.7)",
+          "oklch(62% 0.237 298.7)",
+          "oklch(74% 0.237 298.7)",
+          "oklch(85% 0.237 298.7)",
+          "oklch(95% 0.200 298.7)"
+        ]
+      },
+      "tile-teal": {
+        "role": "tertiary",
+        "displayName": "申請青",
+        "canonical": "#14a8c4",
+        "tonalRamp": [
+          "oklch(15% 0.117 215.7)",
+          "oklch(25% 0.117 215.7)",
+          "oklch(38% 0.117 215.7)",
+          "oklch(50% 0.117 215.7)",
+          "oklch(62% 0.117 215.7)",
+          "oklch(74% 0.117 215.7)",
+          "oklch(85% 0.117 215.7)",
+          "oklch(95% 0.117 215.7)"
+        ]
+      },
+      "tile-indigo": {
+        "role": "tertiary",
+        "displayName": "設定靛",
+        "canonical": "#5856d6",
+        "tonalRamp": [
+          "oklch(15% 0.191 278.3)",
+          "oklch(25% 0.191 278.3)",
+          "oklch(38% 0.191 278.3)",
+          "oklch(50% 0.191 278.3)",
+          "oklch(62% 0.191 278.3)",
+          "oklch(74% 0.191 278.3)",
+          "oklch(85% 0.191 278.3)",
+          "oklch(95% 0.191 278.3)"
+        ]
+      },
+      "idle-tile": {
+        "role": "neutral",
+        "displayName": "中性灰方塊",
+        "canonical": "#8e8e93",
+        "tonalRamp": [
+          "oklch(15% 0.007 286.2)",
+          "oklch(25% 0.007 286.2)",
+          "oklch(38% 0.007 286.2)",
+          "oklch(50% 0.007 286.2)",
+          "oklch(62% 0.007 286.2)",
+          "oklch(74% 0.007 286.2)",
+          "oklch(85% 0.007 286.2)",
+          "oklch(95% 0.007 286.2)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "淺灰底",
+        "canonical": "#f5f5f7",
+        "tonalRamp": [
+          "oklch(15% 0.003 286.4)",
+          "oklch(25% 0.003 286.4)",
+          "oklch(38% 0.003 286.4)",
+          "oklch(50% 0.003 286.4)",
+          "oklch(62% 0.003 286.4)",
+          "oklch(74% 0.003 286.4)",
+          "oklch(85% 0.003 286.4)",
+          "oklch(95% 0.003 286.4)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "主文字",
+        "canonical": "#1d1d1f",
+        "tonalRamp": [
+          "oklch(15% 0.004 286.1)",
+          "oklch(25% 0.004 286.1)",
+          "oklch(38% 0.004 286.1)",
+          "oklch(50% 0.004 286.1)",
+          "oklch(62% 0.004 286.1)",
+          "oklch(74% 0.004 286.1)",
+          "oklch(85% 0.004 286.1)",
+          "oklch(95% 0.004 286.1)"
+        ]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "側邊欄灰"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "卡片白"
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "次文字"
+      },
+      "text-3": {
+        "role": "neutral",
+        "displayName": "第三層文字"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "細分隔線"
+      },
+      "ok": {
+        "role": "secondary",
+        "displayName": "狀態綠文字"
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "狀態橙文字"
+      },
+      "bad": {
+        "role": "secondary",
+        "displayName": "狀態紅文字"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "首次開啟的歡迎頁標題。"
+      },
+      "headline": {
+        "displayName": "頁標題",
+        "purpose": "每頁的頁標題。"
+      },
+      "title": {
+        "displayName": "結論句",
+        "purpose": "狀態列結論與對話框標題。"
+      },
+      "body": {
+        "displayName": "內文",
+        "purpose": "基準字級，段落最寬約 62ch。"
+      },
+      "body-small": {
+        "displayName": "小內文",
+        "purpose": "清單副標、meta、效期、錯誤訊息。"
+      },
+      "label": {
+        "displayName": "群組標題",
+        "purpose": "群組上方的標題，不轉大寫。"
+      },
+      "mono": {
+        "displayName": "等寬",
+        "purpose": "UDID、指令、程式碼。"
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 0.5px 1px rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.05)",
+        "purpose": "群組、狀態列、搜尋框、banner（淺色）。"
+      },
+      {
+        "name": "card-dark",
+        "value": "0 0 0 0.5px rgb(255 255 255 / 0.06)",
+        "purpose": "深色模式以亮邊取代陰影。"
+      },
+      {
+        "name": "sheet",
+        "value": "0 12px 40px rgb(0 0 0 / 0.22), 0 2px 8px rgb(0 0 0 / 0.08)",
+        "purpose": "對話框（淺色）。"
+      },
+      {
+        "name": "sheet-dark",
+        "value": "0 16px 48px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(255 255 255 / 0.08)",
+        "purpose": "對話框（深色）。"
+      },
+      {
+        "name": "choice-hover",
+        "value": "0 6px 20px rgb(0 0 0 / 0.08), 0 0 0 2px var(--accent)",
+        "purpose": "首次開啟選擇卡的 hover。"
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 3px solid var(--accent-soft); box-shadow: 0 0 0 1px var(--accent)",
+        "purpose": "按鈕、輸入框、選擇卡的鍵盤焦點。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "所有進場與狀態過渡。"
+      },
+      {
+        "name": "rise",
+        "value": "translateY(3px) → 0, 150–280ms（狀態列 0.28s、精靈步驟 0.25s）",
+        "purpose": "狀態列與精靈步驟進場，只動位置不動透明度。"
+      },
+      {
+        "name": "pop",
+        "value": "scale(0.96) + opacity 0 → 1, 0.25s",
+        "purpose": "對話框出現。"
+      },
+      {
+        "name": "fade",
+        "value": "opacity 0 → 1, 0.2s",
+        "purpose": "對話框遮罩。"
+      },
+      {
+        "name": "control",
+        "value": "background 0.15s; transform 0.08s",
+        "purpose": "按鈕 hover 與按下。"
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation/transition 0.01ms",
+        "purpose": "尊重 prefers-reduced-motion。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "700px"
+      },
+      {
+        "name": "window-min",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "每個畫面唯一的主要動作。",
+      "html": "<button class=\"ds-btn ds-btn-primary\">繼續</button>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-btn{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;font-weight:500;font-size:.93rem;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 14px;border-radius:8px;border:0;background:rgb(127 127 127/.14);color:var(--text);transition:background .15s,transform .08s} .ds-btn:hover{background:rgb(127 127 127/.22)} .ds-btn:active{transform:scale(.98)} .ds-btn:focus-visible{outline:3px solid var(--accent-soft);outline-offset:1px;box-shadow:0 0 0 1px var(--accent)} .ds-btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgb(0 80 200/.25)} .ds-btn-primary:hover{background:var(--accent-hover)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "預設的次要動作，半透明灰底。",
+      "html": "<button class=\"ds-btn\">上一步</button>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-btn{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;font-weight:500;font-size:.93rem;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 14px;border-radius:8px;border:0;background:rgb(127 127 127/.14);color:var(--text);transition:background .15s,transform .08s} .ds-btn:hover{background:rgb(127 127 127/.22)} .ds-btn:active{transform:scale(.98)} .ds-btn:focus-visible{outline:3px solid var(--accent-soft);outline-offset:1px;box-shadow:0 0 0 1px var(--accent)} "
+    },
+    {
+      "name": "Plain Button",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "連結式次要動作。",
+      "html": "<button class=\"ds-btn ds-btn-plain\">了解更多</button>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-btn{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;font-weight:500;font-size:.93rem;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 14px;border-radius:8px;border:0;background:rgb(127 127 127/.14);color:var(--text);transition:background .15s,transform .08s} .ds-btn:hover{background:rgb(127 127 127/.22)} .ds-btn:active{transform:scale(.98)} .ds-btn:focus-visible{outline:3px solid var(--accent-soft);outline-offset:1px;box-shadow:0 0 0 1px var(--accent)} .ds-btn-plain{background:transparent;color:var(--accent);padding-inline:8px} .ds-btn-plain:hover{background:var(--accent-soft)}"
+    },
+    {
+      "name": "Destructive Plain Button",
+      "kind": "button",
+      "refersTo": "button-destructive-plain",
+      "description": "清單列內的移除、拒絕：紅字無底。",
+      "html": "<button class=\"ds-btn ds-btn-danger\">拒絕</button>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-btn{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;font-weight:500;font-size:.93rem;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 14px;border-radius:8px;border:0;background:rgb(127 127 127/.14);color:var(--text);transition:background .15s,transform .08s} .ds-btn:hover{background:rgb(127 127 127/.22)} .ds-btn:active{transform:scale(.98)} .ds-btn:focus-visible{outline:3px solid var(--accent-soft);outline-offset:1px;box-shadow:0 0 0 1px var(--accent)} .ds-btn-danger{background:transparent;color:var(--bad);min-height:26px;padding:2px 6px;font-size:.86rem} .ds-btn-danger:hover{background:rgb(255 59 48/.1)}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "表單輸入框。",
+      "html": "<input class=\"ds-input\" placeholder=\"https://example.github.io/apps\" />",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-input{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;color:var(--text);background:#fff;border:1px solid var(--field-border);border-radius:7px;padding:6px 10px;min-height:32px;width:260px;transition:border-color .15s,box-shadow .15s} .ds-input::placeholder{color:#6e6e73} .ds-input:focus-visible{outline:3px solid var(--accent-soft);outline-offset:1px;box-shadow:0 0 0 1px var(--accent)}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-current",
+      "description": "來源清單：彩色方塊＋文字，目前項目藍底白字。",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item ds-current\"><span class=\"ds-tile\" style=\"background:#0a7aff\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/></svg></span>我的 App</button><button class=\"ds-nav-item\"><span class=\"ds-tile\" style=\"background:#8e8e93\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v2.2m0 13.6V21m9-9h-2.2M5.2 12H3m15.4-6.4-1.6 1.6M7.2 16.8l-1.6 1.6m12.8 0-1.6-1.6M7.2 7.2 5.6 5.6\"/></svg></span>設定<span class=\"ds-count\">2</span></button></nav>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-nav{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;background:#ebebf0;padding:10px;width:220px} .ds-nav-item{width:100%;display:flex;align-items:center;gap:9px;padding:5px 8px;margin:1px 0;border-radius:7px;font:inherit;color:var(--text);background:transparent;border:0;text-align:left} .ds-nav-item:hover{background:rgb(127 127 127/.12)} .ds-nav-item.ds-current{background:var(--accent);color:#fff} .ds-nav-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px} .ds-tile{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 -1px 0 rgb(0 0 0/.08)} .ds-count{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:.75rem;font-weight:600;display:grid;place-items:center;background:var(--bad-tile);color:#fff}"
+    },
+    {
+      "name": "Status Header",
+      "kind": "custom",
+      "refersTo": "hero",
+      "description": "每頁開頭的狀態列：狀態色方塊、一句結論、一句原因、最多一顆動作。",
+      "html": "<div class=\"ds-hero\"><span class=\"ds-hero-tile\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12.5 4.5 4.5L19 7.5\"/></svg></span><div><h2>App 都在有效期內</h2><p>2 個 app 會在到期前自動續簽。</p></div><div><button class=\"ds-hero-btn\">安裝 App</button></div></div>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-hero{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:16px 18px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);color:var(--text);animation:ds-rise .28s cubic-bezier(.22,1,.36,1)} .ds-hero h2{margin:0;font-size:1.08rem;font-weight:650;letter-spacing:-.01em;line-height:1.3} .ds-hero p{margin:2px 0 0;color:var(--text-2);font-size:.93rem} .ds-hero-tile{width:52px;height:52px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--ok-tile);box-shadow:inset 0 -1px 0 rgb(0 0 0/.08)} .ds-hero-btn{font:inherit;font-weight:500;font-size:.93rem;min-height:30px;padding:4px 14px;border-radius:8px;border:0;background:rgb(127 127 127/.14);color:var(--text)} .ds-hero-btn:hover{background:rgb(127 127 127/.22)} .ds-hero-btn:focus-visible{outline:3px solid var(--accent-soft);box-shadow:0 0 0 1px var(--accent)} @keyframes ds-rise{from{transform:translateY(3px)}} @media (prefers-reduced-motion:reduce){.ds-hero{animation:none}}"
+    },
+    {
+      "name": "Grouped List",
+      "kind": "card",
+      "refersTo": "group",
+      "description": "inset grouped 清單：白色 12px 圓角，內縮細分隔線。",
+      "html": "<ul class=\"ds-group\"><li class=\"ds-row\"><span class=\"ds-tile\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"/></svg></span><span class=\"ds-main\"><strong>逸記帳</strong><span class=\"ds-sub\">iPhone 15 · 已連線</span></span><span class=\"ds-badge\">有效</span></li><li class=\"ds-row\"><span class=\"ds-tile\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v2.2m0 13.6V21m9-9h-2.2M5.2 12H3m15.4-6.4-1.6 1.6M7.2 16.8l-1.6 1.6m12.8 0-1.6-1.6M7.2 7.2 5.6 5.6\"/></svg></span><span class=\"ds-main\"><strong>開機時自動啟動</strong><span class=\"ds-sub\">背景續簽需要這個</span></span></li></ul>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-group{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;list-style:none;margin:0;padding:0;background:var(--surface);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;width:420px;color:var(--text)} .ds-row{display:flex;align-items:center;gap:12px;min-height:44px;padding:9px 14px;position:relative} .ds-row:hover{background:#f7f7f9} .ds-row+.ds-row::before{content:'';position:absolute;top:0;left:52px;right:0;height:1px;background:var(--hairline)} .ds-tile{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;background:var(--idle-tile);flex:none} .ds-main{flex:1;display:flex;flex-direction:column;gap:1px} .ds-sub{font-size:.84rem;color:var(--text-2)} .ds-badge{font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:6px;color:#1e9e47;background:rgb(48 179 84/.12)}"
+    },
+    {
+      "name": "Sheet",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "macOS alert 版型的對話框：圖示在標題上方、置中、兩顆等寬按鈕。",
+      "html": "<div class=\"ds-sheet\"><span class=\"ds-sheet-tile\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12.5 4.5 4.5L19 7.5\"/></svg></span><h2>輸入雙重驗證碼</h2><p>驗證碼已傳到你的 Apple 裝置。</p><div class=\"ds-sheet-actions\"><button class=\"ds-sb\">取消</button><button class=\"ds-sb ds-sb-primary\">送出</button></div></div>",
+      "css": ":root{--accent:#0a7aff;--accent-hover:#0062d6;--accent-soft:rgb(10 122 255/.12);--surface:#fff;--text:#1d1d1f;--text-2:#5f5f66;--hairline:rgb(60 60 67/.14);--bad:#d70015;--ok-tile:#30b354;--warn-tile:#ff9500;--bad-tile:#ff3b30;--idle-tile:#8e8e93;--field-border:rgb(60 60 67/.22);--shadow:0 .5px 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.05)} .ds-sheet{font-family:-apple-system,'Segoe UI Variable Text','Segoe UI','PingFang TC','Microsoft JhengHei UI',system-ui,sans-serif;font-size:14px;width:380px;padding:24px 22px 18px;border-radius:14px;background:var(--surface);color:var(--text);box-shadow:0 12px 40px rgb(0 0 0/.22),0 2px 8px rgb(0 0 0/.08);display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px} .ds-sheet h2{margin:4px 0 0;font-size:1.1rem;font-weight:650} .ds-sheet p{margin:0;color:var(--text-2);font-size:.92rem} .ds-sheet-tile{width:52px;height:52px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--accent)} .ds-sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:10px} .ds-sb{font:inherit;font-weight:500;font-size:.93rem;min-height:30px;border-radius:8px;border:0;background:rgb(127 127 127/.14);color:var(--text)} .ds-sb:hover{background:rgb(127 127 127/.22)} .ds-sb-primary{background:var(--accent);color:#fff} .ds-sb-primary:hover{background:var(--accent-hover)} .ds-sb:focus-visible{outline:3px solid var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "系統設定裡的一頁",
+    "overview": "OpenShip 桌面版看起來要像 macOS 系統設定多出來的一個面板：左邊是來源清單，右邊每個工作一頁，內容是白色圓角的 inset grouped 清單。介面不自創品牌語彙，而是借用使用者已經在 iPhone 和 Mac 上看慣的東西：彩色圓角方塊圖示、內縮的細分隔線、系統藍的主要按鈕、狀態色只用來說好壞。\n\n密度中等偏緊，接近原生設定 app：清單列最低 44px，內容欄最寬 660px，置中。每一頁都從同一個「狀態列」開始，先講結論（好／要注意／壞），再講一句原因，右邊最多一顆動作按鈕；下面才是細節清單。一般使用者和開發者看的是同一套元件，差別只在側邊欄多一組「開發者」。\n\n深淺色模式都是一等公民：深色模式對應 #1c1c1e 底、#2c2c2e 卡片，陰影換成 0.5px 的亮邊。全部字型都用系統字，不載入外部資源（CSP 也不允許）。",
+    "keyCharacteristics": [
+      "左側 220px 來源清單＋右側單欄內容，像 macOS 系統設定",
+      "白色 12px 圓角群組，列之間是內縮細分隔線",
+      "彩色圓角方塊＋白色線條 SVG 圖示當作導覽與狀態的視覺錨點",
+      "每頁開頭同一個狀態列元件：狀態色方塊、一句結論、一句原因、最多一顆動作",
+      "藍色稀有，只給每個畫面唯一的主要動作與選取狀態"
+    ],
+    "rules": [
+      {
+        "name": "唯一藍鈕原則",
+        "body": "每個畫面只有一顆藍色主要按鈕：狀態列右側的動作、精靈底部的「繼續」，或清單每列最多一個正向動作（核准、已信任裝置的接線安裝）。其他動作一律灰色次要、plain 文字或 destructive。",
+        "section": "colors"
+      },
+      {
+        "name": "狀態色只講狀態原則",
+        "body": "綠／橙／紅只表示好／要注意／壞。說明性、列舉性的清單（例如「什麼時候需要接線」）一律用灰色方塊，不借用狀態色裝飾。",
+        "section": "colors"
+      },
+      {
+        "name": "破壞性不填色原則",
+        "body": "刪除、拒絕、移除用紅字、無底色的 plain 按鈕；需要更明顯時（危險區）才加 hairline 外框，永遠不用紅色實心按鈕。",
+        "section": "colors"
+      },
+      {
+        "name": "數字對齊原則",
+        "body": "版本 pill、效期、百分比、驗證碼都用 tabular-nums，數字變動時不跳動。",
+        "section": "typography"
+      },
+      {
+        "name": "平貼原則",
+        "body": "群組在靜止與 hover 時都不加深陰影；清單 hover 只換 surface-hover 底色。只有首次開啟的選擇卡和對話框會「抬起來」。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 每頁都用同一個狀態列開場：狀態色方塊、一句結論、一句原因、最多一顆動作。",
+      "**Do** 每個畫面只放一顆藍色主要按鈕；清單列內最多一個正向藍鈕（例如核准、已信任裝置的接線安裝）。",
+      "**Do** 破壞性動作用紅字無底的 plain 按鈕，危險區才加 hairline 外框。",
+      "**Do** 說明性清單用灰色方塊（idle-tile）當圖示。",
+      "**Do** 方塊圖示一律白色線條 SVG（24×24、1.8 粗細），從 index.html 的 symbol 引用。",
+      "**Do** 文字對比：淺色次要文字最淺用 text-3 #6e6e73；藍底白字用 accent #0a7aff／#2f8cff。",
+      "**Do** 每個新樣式都同時定義深色模式的對應值。"
+    ],
+    "donts": [
+      "**Don't** 把多顆藍色按鈕攤在同一個畫面，或讓次要動作也用藍色實心。",
+      "**Don't** 用綠／橙／紅裝飾非狀態的內容。",
+      "**Don't** 用紅色實心按鈕表示破壞性動作。",
+      "**Don't** 把狀態藏在灰色小字裡；狀態一定進狀態列的方塊和結論句。",
+      "**Don't** 讓精靈步驟佔掉側邊欄；步驟只在內容區的分段進度條呈現。",
+      "**Don't** 載入外部字型、圖示庫或 CDN 資源。",
+      "**Don't** 在進場動畫裡做淡入透明度；內容要一開始就可讀。"
+    ]
+  }
+}

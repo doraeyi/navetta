@@ -6,3 +6,6 @@ installer/src-tauri/gen/
 *.mobiledevicepairing
 *.jks
 *.keystore
+
+# 設計審查用的截圖
+.impeccable/review/

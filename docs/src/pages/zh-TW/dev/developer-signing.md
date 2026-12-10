@@ -46,9 +46,9 @@ title: 開發者簽名模式
 
 ## 3. 設定簽名站，取得 Team ID
 
-1. 在開發者的 Windows 電腦安裝 [OpenShip](https://github.com/doraeyi/openship/releases/latest)，左側點「開發者：簽名站」。
-2. 填入下載頁網址、GitHub token、專門簽名的 Apple ID 與密碼，按「儲存並登入」。
-3. 畫面會顯示這個 Apple ID 的 **Team ID**（10 碼英數）。
+1. 在開發者的 Windows 電腦安裝 [OpenShip](https://github.com/doraeyi/openship/releases/latest)。第一次開啟時選「我是開發者，要架簽名站」；已經用過的話，到「設定」打開「顯示開發者工具」，左側就會出現「開發者」區。
+2. 在「簽名站設定」填入下載頁網址、GitHub token、專門簽名的 Apple ID 與密碼，按「儲存並登入」。
+3. 「簽名狀態」頁會顯示這個 Apple ID 的 **Team ID**（10 碼英數）和要加進 openship.yaml 的設定。
 
 ## 4. 修改 openship.yaml 並發布
 
@@ -59,12 +59,12 @@ ios:
     # release_tag: signed   # 放簽好 IPA 的 release，預設 signed
 ```
 
-推一個新的版本 tag。發布完成後，下載頁的 iPhone 區塊會出現「直接安裝／更新」。回到簽名站按「立即簽名並上傳」。
+推一個新的版本 tag。發布完成後，下載頁的 iPhone 區塊會出現「直接安裝／更新」。回到「簽名狀態」頁按「立即簽名並上傳」。之後這一頁的開頭會告訴你目前要不要做事：需要處理時才會出現藍色按鈕。
 
 ## 5. 幫每支 iPhone 接線安裝一次
 
 1. 用戶的 iPhone 用 USB 接上簽名站的電腦並解鎖，手機問「要信任這部電腦嗎？」時按信任。
-2. 在簽名站的「接線安裝」找到這支 iPhone，按 **「接線安裝」**。簽名站會登記這支 iPhone、重新簽名上傳，再用 USB 裝進去。
+2. 左側點「接線安裝」，在清單找到這支 iPhone，按 **「接線安裝」**。簽名站會登記這支 iPhone、重新簽名上傳，再用 USB 裝進去。
 3. 第一次打開前，在 iPhone 的「設定」→「一般」→「VPN 與裝置管理」信任開發者，並依指示開啟「開發者模式」。
 
 之後簽名站會常駐在右下角：第 5 天自動重簽（免費簽名 7 天到期），發布新版時也會自動重簽。

@@ -16,6 +16,9 @@ import {
   sizeText,
   daysLeft,
   lifePercent,
+  appsVerdict,
+  stationVerdict,
+  cleanTeam,
 } from '../src/wizard.js';
 import { t, setLang, pickLang, keysOf } from '../src/i18n.js';
 
@@ -141,9 +144,39 @@ test('英文介面', () => {
     assert.equal(updateText({ current: '0.2.1', latest: null }, '12:00'), 'Up to date (0.2.1), checked at 12:00');
     assert.equal(updateProgressText(50, 200), 'Downloading 25%');
     assert.deepEqual(smsOptions({ numbers: [{ id: 1, lastTwoDigits: '12' }] }), [{ id: 1, label: 'Text a code to ••12' }]);
-    assert.equal(t('app.refreshed', { name: 'YiWallet' }), '✓ YiWallet re-signed');
+    assert.equal(t('app.refreshed', { name: 'YiWallet' }), 'YiWallet re-signed');
   } finally {
     setLang('zh-TW');
   }
-  assert.equal(STEPS[0].title, '檢查電腦環境');
+  assert.equal(STEPS[0].title, '檢查電腦');
+});
+
+test('我的 App 狀態列：先挑最需要處理的事', () => {
+  const DAY = 86400;
+  const now = 100 * DAY;
+  const app = (name, left, extra = {}) => ({ name, expires_at: now + left * DAY, last_error: null, ...extra });
+  const on = { autostart: true, saved: 'a@b.c' };
+  assert.deepEqual(appsVerdict([], now, on), { kind: 'empty' });
+  assert.equal(appsVerdict([app('A', 5), app('B', -1)], now, on).app.name, 'B');
+  assert.equal(appsVerdict([app('A', 5), app('B', 1)], now, on).kind, 'soon');
+  assert.equal(appsVerdict([app('A', 1), app('B', 5, { last_error: 'x' })], now, on).kind, 'failed');
+  assert.deepEqual(appsVerdict([app('A', 5)], now, { autostart: false, saved: 'a' }), { kind: 'paused', reason: 'autostart' });
+  assert.deepEqual(appsVerdict([app('A', 5)], now, { autostart: true, saved: null }), { kind: 'paused', reason: 'account' });
+  assert.deepEqual(appsVerdict([app('A', 5), app('B', 6)], now, on), { kind: 'ok', count: 2 });
+});
+
+test('簽名狀態列', () => {
+  const DAY = 86400;
+  const now = 100 * DAY;
+  const base = { configured: true, info: { version: '0.2.6' }, signed_at: 1, signed_version: '0.2.6', expires_at: now + 5 * DAY, last_error: null, team_id: 'RWD4KVDJ24' };
+  assert.equal(stationVerdict(null, false, now), 'none');
+  assert.equal(stationVerdict({ configured: false }, false, now), 'none');
+  assert.equal(stationVerdict(base, true, now), 'busy');
+  assert.equal(stationVerdict({ ...base, info: null }, false, now), 'team');
+  assert.equal(stationVerdict({ ...base, last_error: 'boom' }, false, now), 'error');
+  assert.equal(stationVerdict({ ...base, signed_at: null }, false, now), 'never');
+  assert.equal(stationVerdict({ ...base, info: { version: '0.2.7' } }, false, now), 'new');
+  assert.equal(stationVerdict({ ...base, expires_at: now + DAY }, false, now), 'expiring');
+  assert.equal(stationVerdict(base, false, now), 'ok');
+  assert.equal(cleanTeam(' RWD4-KVDJ24 '), 'RWD4KVDJ24');
 });
