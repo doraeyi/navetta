@@ -198,6 +198,15 @@ pub fn site(config: Option<&PathBuf>, a: SiteArgs) -> Result<()> {
                 )?;
                 write_json(&dir.join(openship_core::signing::SIGNING_FILE), &info)?;
                 println!("已產生開發者簽名的 manifest.plist 與 signing.json");
+                let pubspec = root.join(&cfg.flutter.project_dir).join("pubspec.yaml");
+                if let Some(hint) = update_hint(std::fs::read_to_string(pubspec).ok().as_deref()) {
+                    // 在 GitHub Actions 上用 notice，會顯示在這次執行的摘要頁
+                    if std::env::var_os("GITHUB_ACTIONS").is_some() {
+                        println!("::notice title=App 內更新提醒::{hint}");
+                    } else {
+                        println!("提示：{hint}");
+                    }
+                }
             }
             None if cfg.ios.developer_signing.is_some() => {
                 eprintln!(
@@ -239,9 +248,38 @@ fn write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<()> {
     std::fs::write(path, text).with_context(|| format!("寫不進 {}", path.display()))
 }
 
+const UPDATE_PACKAGE: &str = "openship_update";
+const UPDATE_DOCS: &str = "https://doraeyi.github.io/openship/zh-TW/dev/in-app-update/";
+
+/// 開發者簽名的 Flutter app 還沒接 openship_update 時，提醒可以接。接了之後就不再出現。
+fn update_hint(pubspec: Option<&str>) -> Option<String> {
+    let pubspec = pubspec?;
+    let uses = pubspec
+        .lines()
+        .any(|l| l.trim_start().starts_with(&format!("{UPDATE_PACKAGE}:")));
+    (!uses).then(|| {
+        format!(
+            "在 app 裡接上 {UPDATE_PACKAGE} 套件，簽名站重簽或發新版時，app 會自己提醒使用者更新，不用記得回下載頁。做法：{UPDATE_DOCS}"
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::parse_apk_variant;
+    use super::{parse_apk_variant, update_hint};
+
+    #[test]
+    fn hints_update_package_until_used() {
+        let plain = "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n";
+        assert!(
+            update_hint(Some(plain))
+                .unwrap()
+                .contains("openship_update")
+        );
+        let with = format!("{plain}  openship_update: ^0.1.0\n");
+        assert_eq!(update_hint(Some(&with)), None);
+        assert_eq!(update_hint(None), None);
+    }
 
     #[test]
     fn apk_variant_args() {

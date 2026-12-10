@@ -84,6 +84,10 @@ git push origin main v1.0.0
 
 `v2.0.0-beta.1` 這種帶 `-` 的 tag 會發布成 GitHub 的 pre-release。
 
+## 想讓 iPhone 用戶不用自己的電腦
+
+改用[開發者簽名模式](../developer-signing/)：由你的電腦每週簽好，用戶在下載頁按一下就更新。再在 app 裡接上 [`openship_update` 套件](../in-app-update/)，app 會自己提醒用戶更新，用戶連下載頁都不用記。
+
 ## 每個 PR 都會檢查
 
 template 裡的 `check.yml` 會在每個 PR 跑測試，並完整編譯一次三個平台（不發布）。下載頁預覽可以在該次 Actions 的 artifact `site-preview` 下載。

@@ -23,7 +23,11 @@ On Android, App Store builds, the simulator, and copies not signed by the statio
 
 ## 1. Add the package
 
-In `pubspec.yaml`:
+```sh
+flutter pub add openship_update
+```
+
+The package is on [pub.dev](https://pub.dev/packages/openship_update). To follow OpenShip's latest code instead, take it from GitHub:
 
 ```yaml
 dependencies:
@@ -32,6 +36,8 @@ dependencies:
       url: https://github.com/doraeyi/openship.git
       path: packages/openship_update
 ```
+
+When you release with developer signing on and the app doesn't use the package yet, the release log shows a notice. It goes away once the package is added.
 
 ## 2. Show the card
 

@@ -76,4 +76,10 @@ About 15 minutes later:
 
 Push a new tag such as `v1.1.0`. The version is written into pubspec, Info.plist and build.gradle; the build number is derived from it (`1.2.3` → `1002003`), so every new version must be higher. Tags with a `-`, like `v2.0.0-beta.1`, become GitHub pre-releases.
 
+## iPhone users without their own PC
+
+Switch to [developer signing](../developer-signing/): your PC signs the app every week, and users update with one tap on the download page. Add the [`openship_update` package](../in-app-update/) to your app and it reminds users itself, so they don't even have to remember the download page.
+
+## Pull request checks
+
 Every pull request runs `check.yml`: tests plus a full build of all platforms without publishing. The download page preview is attached as the `site-preview` artifact.

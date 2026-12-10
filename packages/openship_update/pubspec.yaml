@@ -1,14 +1,25 @@
 name: openship_update
 description: >-
-  給用 OpenShip 開發者簽名發佈的 iOS App 用：簽名快到期或有新版時，
-  在 App 裡提醒使用者，按一下就更新，不用再開下載頁。
+  In-app update prompts for iOS apps shipped with OpenShip developer signing:
+  remind users before the free signature expires and install updates with one tap.
 version: 0.1.0
+homepage: https://doraeyi.github.io/openship/en/dev/in-app-update/
 repository: https://github.com/doraeyi/openship/tree/main/packages/openship_update
-publish_to: none
+issue_tracker: https://github.com/doraeyi/openship/issues
+topics:
+  - ios
+  - sideloading
+  - update
+  - ota
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
   flutter: ">=3.19.0"
+
+# 在 iOS 上才會做事；Android 上不做任何事，所以兩邊都能放進同一份程式碼
+platforms:
+  android:
+  ios:
 
 dependencies:
   flutter:

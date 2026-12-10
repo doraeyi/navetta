@@ -23,7 +23,11 @@ title: App 內更新提醒（Flutter）
 
 ## 1. 加入套件
 
-在 `pubspec.yaml`：
+```sh
+flutter pub add openship_update
+```
+
+套件在 [pub.dev](https://pub.dev/packages/openship_update)。想跟著 OpenShip 的最新程式碼，也可以直接從 GitHub 取：
 
 ```yaml
 dependencies:
@@ -32,6 +36,8 @@ dependencies:
       url: https://github.com/doraeyi/openship.git
       path: packages/openship_update
 ```
+
+用 OpenShip 發版時，如果有開開發者簽名、app 卻還沒接這個套件，發布紀錄會出現一則提示，接上之後就不會再出現。
 
 ## 2. 放上提示卡片
 
