@@ -3,11 +3,11 @@
 # 用假的 APK／IPA 連續發布兩版，檢查 apps.json 的歷史紀錄、site.json 與下載頁輸出。
 # CI 也跑這支，確保 CLI 與下載頁範本對得上。
 #
-# 用法：e2e-publish.sh [openship 執行檔]
+# 用法：e2e-publish.sh [navetta 執行檔]
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-bin=${1:-$here/target/debug/openship}
+bin=${1:-$here/target/debug/navetta}
 [[ -f "$bin" || ! -f "$bin.exe" ]] || bin="$bin.exe"
 bin=$(cd "$(dirname "$bin")" && pwd)/$(basename "$bin")
 work=$(mktemp -d)
@@ -40,13 +40,13 @@ publish v1.1.0
 
 [[ $(json "$work/site/apps.json" 'd.apps[0].versions.map(v=>v.version).join(",")') == "1.1.0,1.0.0" ]] || fail "apps.json 歷史版本不對"
 [[ $(json "$work/site/apps.json" 'd.apps[0].size') == 2048 ]] || fail "IPA 大小不對"
-[[ $(json "$work/site/apps.json" 'd.apps[0].bundleIdentifier') == "dev.openship.flutterHello" ]] || fail "bundle id 不對"
+[[ $(json "$work/site/apps.json" 'd.apps[0].bundleIdentifier') == "dev.navetta.flutterHello" ]] || fail "bundle id 不對"
 [[ $(json "$work/site.json" 'd.history.length') == 2 ]] || fail "site.json 歷史版本不對"
 [[ -f "$work/site/assets/web-icons-Icon-512.png" ]] || fail "圖示沒有複製"
 
 cd "$here/site-template"
 [[ -d node_modules ]] || npm ci
-OPENSHIP_SITE_JSON="$work/site.json" OPENSHIP_SITE_URL="$site_url" OPENSHIP_BASE=/hello/ npm run build >/dev/null
+NAVETTA_SITE_JSON="$work/site.json" NAVETTA_SITE_URL="$site_url" NAVETTA_BASE=/hello/ npm run build >/dev/null
 grep -q 'v1.1.0' dist/index.html || fail "下載頁沒有最新版本"
 grep -q 'sidestore://source?url=https%3A%2F%2Fexample.github.io%2Fhello%2Fapps.json' dist/index.html || fail "下載頁沒有 SideStore 連結"
 

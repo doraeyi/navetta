@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Result, bail};
 use clap::Args;
-use openship_core::{pairing, usbmuxd};
+use navetta_core::{pairing, usbmuxd};
 
 pub fn devices() -> Result<()> {
     let list = usbmuxd::list_devices()?;
@@ -59,7 +59,7 @@ pub fn pair(a: PairArgs) -> Result<()> {
             .ok_or_else(|| anyhow::anyhow!("找不到 UDID 為 {u} 的裝置"))?,
         (None, 0) => bail!("沒有偵測到 iPhone。請用 USB 線連接並解鎖手機"),
         (None, 1) => list.into_iter().next().unwrap(),
-        (None, n) => bail!("接了 {n} 支手機，請用 --udid 指定（`openship devices` 可以看 UDID）"),
+        (None, n) => bail!("接了 {n} 支手機，請用 --udid 指定（`navetta devices` 可以看 UDID）"),
     };
     let Some(record) = usbmuxd::read_pair_record(&device.udid)? else {
         bail!(

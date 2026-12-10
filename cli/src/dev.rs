@@ -5,14 +5,14 @@
 //! - SwiftPM 專案 → xtool（Windows 上透過 WSL 執行）
 //!
 //! iOS SDK 一律由使用者自己用 Apple ID 下載 Xcode.xip 後交給工具解開；
-//! OpenShip 不下載、不附帶任何 Apple 檔案。
+//! Navetta 不下載、不附帶任何 Apple 檔案。
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Result, bail};
 use clap::{Subcommand, ValueEnum};
-use openship_core::usbmuxd;
+use navetta_core::usbmuxd;
 
 use crate::load_config;
 
@@ -125,7 +125,7 @@ pub fn plan(tool: Tool, dir: &Path, o: &Options, windows: bool) -> Result<Plan> 
         Tool::Xtool => {
             if wifi || release || udid.is_some() {
                 bail!(
-                    "xtool 的 --wifi／--release／--udid 參數還沒統一，請改用 `--` 直接傳給 xtool，例如 `openship dev ios -- --help`"
+                    "xtool 的 --wifi／--release／--udid 參數還沒統一，請改用 `--` 直接傳給 xtool，例如 `navetta dev ios -- --help`"
                 );
             }
             let mut cmd = String::from("xtool dev");
@@ -195,7 +195,7 @@ pub fn run(config: Option<&PathBuf>, target: DevTarget) -> Result<()> {
     };
     let plan = plan(tool, &dir, &opts, windows)?;
 
-    eprintln!("⚠ openship dev 是實驗性功能，正式發布請推 tag 走雲端編譯。");
+    eprintln!("⚠ navetta dev 是實驗性功能，正式發布請推 tag 走雲端編譯。");
     eprintln!("> {} {}", plan.program, plan.args.join(" "));
     if dry_run {
         return Ok(());
@@ -345,7 +345,7 @@ pub fn doctor() -> Result<()> {
     println!("Flutter 專案需要：Flutter、xcross、Swift、Apple 裝置服務。");
     println!("SwiftPM 專案需要：WSL、usbipd、WSL 內的 xtool。");
     println!(
-        "兩種都需要你自己用 Apple ID 下載 Xcode.xip 給工具解出 iOS SDK，OpenShip 不提供任何 Apple 檔案。"
+        "兩種都需要你自己用 Apple ID 下載 Xcode.xip 給工具解出 iOS SDK，Navetta 不提供任何 Apple 檔案。"
     );
     if missing > 0 {
         println!("（有 {missing} 項沒過，用不到的那條路線可以忽略）");

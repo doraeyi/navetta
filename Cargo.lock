@@ -3381,6 +3381,59 @@ dependencies = [
 ]
 
 [[package]]
+name = "navetta"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "navetta-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "navetta-core"
+version = "0.4.0"
+dependencies = [
+ "plist",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "navetta-installer"
+version = "0.4.0"
+dependencies = [
+ "futures",
+ "idevice",
+ "isideload",
+ "keyring",
+ "navetta-core",
+ "plist",
+ "reqwest",
+ "rootcause",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tempfile",
+ "tokio",
+ "zip",
+]
+
+[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3816,59 +3869,6 @@ dependencies = [
  "dunce",
  "is-wsl",
  "libc",
-]
-
-[[package]]
-name = "openship"
-version = "0.3.4"
-dependencies = [
- "anyhow",
- "chrono",
- "clap",
- "openship-core",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "openship-core"
-version = "0.3.4"
-dependencies = [
- "plist",
- "regex",
- "serde",
- "serde_json",
- "serde_yaml",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "openship-installer"
-version = "0.3.4"
-dependencies = [
- "futures",
- "idevice",
- "isideload",
- "keyring",
- "openship-core",
- "plist",
- "reqwest",
- "rootcause",
- "serde",
- "serde_json",
- "sys-locale",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-notification",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tempfile",
- "tokio",
- "zip",
 ]
 
 [[package]]

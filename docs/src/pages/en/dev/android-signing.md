@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Android signing
+description: 'Create an Android keystore and store it as GitHub Secrets so Navetta signs your APK with your release key. The key stays in your own repo.'
 ---
 
 Android only lets an update replace an installed app if both are signed with the same key. **Once you publish with a key you cannot change it**, so back it up.

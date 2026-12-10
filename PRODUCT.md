@@ -1,6 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
 
 ## Platform
 
@@ -17,7 +16,7 @@ web
 
 ## Product Purpose
 
-OpenShip 讓沒有付費 Apple 開發者帳號的人，也能把自己的 iOS app 發給別人用。桌面版負責兩件事：
+Navetta 讓沒有付費 Apple 開發者帳號的人，也能把自己的 iOS app 發給別人用。桌面版負責兩件事：
 
 1. 一般使用者：用自己的免費 Apple ID 簽名並安裝 app，到期前在背景自動續簽（Wi‑Fi 或 USB）。
 2. 開發者：簽名站自動重簽並上傳，使用者在下載頁按「直接安裝／更新」就能更新。
@@ -40,7 +39,7 @@ OpenShip 讓沒有付費 Apple 開發者帳號的人，也能把自己的 iOS ap
 
 ## Brand Commitments
 
-- 名稱 OpenShip，現有 logo `installer/src/logo.svg`。
+- 名稱 Navetta，現有 logo `installer/src/logo.svg`。
 - 使用者要求的方向：接近 Apple 原生感（像 macOS 系統設定：淺色為主、圓角群組、跟 iPhone 的感覺一致）。
 
 ## Evidence on Hand

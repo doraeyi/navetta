@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f8cff" />
+      <stop offset="1" stop-color="#2447d6" />
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="216" fill="url(#bg)" />
+  <!-- 主帆與前帆 -->
+  <path d="M496 196 C430 330 360 470 300 600 H496 Z" fill="#ffffff" />
+  <path d="M548 280 C610 380 670 490 724 600 H548 Z" fill="#ffffff" fill-opacity="0.78" />
+  <!-- 船身 -->
+  <path d="M236 648 H788 C770 720 720 774 640 792 H384 C304 774 254 720 236 648 Z" fill="#ffffff" />
+  <!-- 水波 -->
+  <path d="M200 846 C270 816 330 816 400 846 C470 876 530 876 600 846 C670 816 730 816 824 846 V900 H200 Z" fill="url(#sea)" />
+</svg>

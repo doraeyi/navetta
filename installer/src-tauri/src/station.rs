@@ -1,7 +1,7 @@
-//! 簽名站（開發者簽名模式）：開發者電腦上的 OpenShip 用一個專門的 Apple ID，
+//! 簽名站（開發者簽名模式）：開發者電腦上的 Navetta 用一個專門的 Apple ID，
 //! 把 app 重簽後上傳到 GitHub Release，每支 iPhone 第一次接線安裝，之後在下載頁點「直接安裝／更新」就會更新。
 //!
-//! - 下載頁的 `signing.json` 說明要簽哪個 IPA、放到哪個 release（由 `openship site` 產生）
+//! - 下載頁的 `signing.json` 說明要簽哪個 IPA、放到哪個 release（由 `navetta site` 產生）
 //! - UDID 申請是 GitHub issue（由 udid-service 開），開發者核准後登記裝置並馬上重簽
 //! - 免費簽名 7 天到期，第 5 天自動重簽；開發者發新版時也會重簽
 //!
@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use isideload::dev::devices::DevicesApi;
-use openship_core::signing::{
+use navetta_core::signing::{
     SIGNED_STATUS, SIGNING_FILE, SignedStatus, SigningInfo, profile_expiry,
 };
 use serde::{Deserialize, Serialize};
@@ -27,11 +27,12 @@ const ACCOUNT_KEY: &str = "station-apple-account";
 const TOKEN_KEY: &str = "station-github-token";
 const FILE: &str = "station.json";
 /// udid-service 開的 issue 開頭都有這一行
+/// 沿用改名前的標記，已經部署的 UDID 小服務開的 issue 才認得出來。
 pub const ISSUE_MARKER: &str = "<!-- openship-udid-request -->";
-const CHANGED: &str = "openship://station-changed";
-const PROGRESS: &str = "openship://station-progress";
+const CHANGED: &str = "navetta://station-changed";
+const PROGRESS: &str = "navetta://station-progress";
 /// 接線安裝時 USB 安裝那一段的細部進度（畫面目前只用簽名站的步驟）
-const USB_PROGRESS: &str = "openship://station-usb-progress";
+const USB_PROGRESS: &str = "navetta://station-usb-progress";
 /// 下載頁與申請清單多久看一次
 const CHECK_EVERY: i64 = 60 * 60;
 const RETRY_AFTER: i64 = 30 * 60;
@@ -155,8 +156,8 @@ async fn fetch_signing(page_url: &str) -> Result<SigningInfo, InstallError> {
         return Err(InstallError::new(
             "source",
             tr!(
-                "下載頁還沒有開發者簽名的設定。把 Team ID 加到 openship.yaml 的 ios.developer_signing，發布新版後再試。",
-                "The download page has no developer signing settings yet. Add the Team ID to ios.developer_signing in openship.yaml, publish a new version and try again."
+                "下載頁還沒有開發者簽名的設定。把 Team ID 加到 navetta.yaml 的 ios.developer_signing，發布新版後再試。",
+                "The download page has no developer signing settings yet. Add the Team ID to ios.developer_signing in navetta.yaml, publish a new version and try again."
             ),
         ));
     }
@@ -231,7 +232,7 @@ impl GitHub {
             .bearer_auth(&self.token)
             .header("accept", "application/vnd.github+json")
             .header("x-github-api-version", "2022-11-28")
-            .header("user-agent", "OpenShip")
+            .header("user-agent", "Navetta")
     }
 
     fn api(&self, path: &str) -> String {
@@ -343,8 +344,8 @@ impl GitHub {
             self.request(reqwest::Method::POST, &self.api("/releases"))
                 .json(&serde_json::json!({
                     "tag_name": tag,
-                    "name": "OpenShip signed build",
-                    "body": "OpenShip 簽名站自動上傳的簽名版，請不要刪除。",
+                    "name": "Navetta signed build",
+                    "body": "Navetta 簽名站自動上傳的簽名版，請不要刪除。",
                     "prerelease": true,
                     "make_latest": "false",
                 })),
@@ -511,8 +512,8 @@ fn check_team(info: &SigningInfo, team_id: &str) -> Result<(), InstallError> {
     Err(InstallError::new(
         "team",
         tr!(
-            "openship.yaml 設定的 Team ID 是 {want}，但簽名站登入的 Apple ID 是 {team_id}。把 openship.yaml 改成 {team_id} 並發布新版，或改用正確的 Apple ID。",
-            "openship.yaml says the Team ID is {want}, but the signing station's Apple ID is {team_id}. Change openship.yaml to {team_id} and publish a new version, or sign in with the right Apple ID."
+            "navetta.yaml 設定的 Team ID 是 {want}，但簽名站登入的 Apple ID 是 {team_id}。把 navetta.yaml 改成 {team_id} 並發布新版，或改用正確的 Apple ID。",
+            "navetta.yaml says the Team ID is {want}, but the signing station's Apple ID is {team_id}. Change navetta.yaml to {team_id} and publish a new version, or sign in with the right Apple ID."
         ),
     ))
 }
@@ -570,8 +571,8 @@ async fn sign_and_upload(
     progress(app, "upload");
     let (version, until) = (&info.version, crate::background::date_text(expires_at));
     let note = tr!(
-        "OpenShip 簽名站自動上傳的簽名版，請不要刪除。\n\n版本 {version}，可以用到 {until}。",
-        "Signed build uploaded by the OpenShip signing station. Please don't delete it.\n\nVersion {version}, valid until {until}."
+        "Navetta 簽名站自動上傳的簽名版，請不要刪除。\n\n版本 {version}，可以用到 {until}。",
+        "Signed build uploaded by the Navetta signing station. Please don't delete it.\n\nVersion {version}, valid until {until}."
     );
     gh.upload(
         &info.release_tag,
@@ -678,8 +679,8 @@ pub async fn check(app: &AppHandle) {
                             "{count} iPhone(s) asked to be registered"
                         ),
                         &tr!(
-                            "打開 OpenShip 的簽名站核准。",
-                            "Open the OpenShip signing station to approve them."
+                            "打開 Navetta 的簽名站核准。",
+                            "Open the Navetta signing station to approve them."
                         ),
                     );
                 }

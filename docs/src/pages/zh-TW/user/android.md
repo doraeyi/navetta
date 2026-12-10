@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: 在 Android 上安裝 APK
+description: '從下載頁在 Android 手機安裝 APK、更新，以及遇到「未經驗證的開發者」或套件衝突時怎麼處理。'
 ---
 
 1. 在 app 的下載頁按「下載 APK」。

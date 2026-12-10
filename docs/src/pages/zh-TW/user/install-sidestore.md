@@ -1,9 +1,10 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: 在 iPhone 上安裝 app
+description: '在 Windows 上用 Navetta 安裝精靈和自己的免費 Apple ID 把 App 裝進 iPhone，大約 5 分鐘，不需要 Mac、SideStore 或 VPN。'
 ---
 
-用 OpenShip 安裝精靈，可以把不在 App Store 上的 app 用**你自己的 Apple ID** 簽名、直接裝進 iPhone。手機上不用另外裝任何東西，也不用開 VPN。
+用 Navetta 安裝精靈，可以把不在 App Store 上的 app 用**你自己的 Apple ID** 簽名、直接裝進 iPhone。手機上不用另外裝任何東西，也不用開 VPN。
 
 ## 你需要
 
@@ -13,7 +14,7 @@ title: 在 iPhone 上安裝 app
 
 ## 安裝步驟
 
-到 [OpenShip Releases](https://github.com/doraeyi/openship/releases/latest) 下載 `OpenShip Installer` 安裝檔，打開後照著六個步驟做。
+到 [Navetta Releases](https://github.com/doraeyi/navetta/releases/latest) 下載 `Navetta Installer` 安裝檔，打開後照著六個步驟做。
 
 1. **檢查電腦環境**：沒有 Apple 裝置服務的話，依提示從 Microsoft Store 安裝「Apple 裝置」app（或 iTunes）。
 2. **連接 iPhone**：接上 USB、解鎖手機，在「要信任這部電腦嗎？」按**信任**並輸入密碼。
@@ -22,7 +23,7 @@ title: 在 iPhone 上安裝 app
 5. **安裝**：按「安裝」，精靈會下載最新版、用你的 Apple ID 簽名並裝進手機，同時打開 Wi‑Fi 自動續簽。
 6. **手機上的設定**：開啟開發者模式、信任開發者，見下面說明。
 
-> **你的 Apple ID 密碼**只會從你的電腦直接送到 Apple 的登入伺服器，不經過 OpenShip 的任何伺服器。勾選「記住帳號」時，密碼存在 Windows 的「認證管理員」，只用來在到期前自動續簽；不勾就不保存。
+> **你的 Apple ID 密碼**只會從你的電腦直接送到 Apple 的登入伺服器，不經過 Navetta 的任何伺服器。勾選「記住帳號」時，密碼存在 Windows 的「認證管理員」，只用來在到期前自動續簽；不勾就不保存。
 
 ## 開發者模式（iOS 16 以上）
 

@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/openship-core", "cli", "installer/src-tauri"]
+members = ["crates/navetta-core", "cli", "installer/src-tauri"]
 
 [workspace.package]
-version = "0.3.4"
+version = "0.4.0"
 edition = "2024"
 license = "Apache-2.0"
-repository = "https://github.com/doraeyi/openship"
+repository = "https://github.com/doraeyi/navetta"

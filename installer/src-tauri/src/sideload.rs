@@ -47,8 +47,9 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::oneshot;
 
 /// 簽名憑證上顯示的電腦名稱，使用者在 Apple 開發者後台看到時知道是哪來的。
+/// 沿用改名前的名稱：改掉會被當成另一台電腦，免費帳號只有 1 張憑證，會被迫撤銷舊的。
 const MACHINE_NAME: &str = "OpenShip";
-/// 認證管理員裡的服務名稱。
+/// 認證管理員裡的服務名稱。沿用改名前的名稱，升級後才找得到原本記住的 Apple ID 與 token。
 const KEYRING_SERVICE: &str = "OpenShip";
 /// 認證管理員裡存 Apple ID 的項目名稱。
 const ACCOUNT_KEY: &str = "apple-account";
@@ -246,7 +247,7 @@ async fn login_with(
                 *pending.two_factor.lock().unwrap() = Some(tx);
                 // 背景續簽時視窗可能是藏起來的，要叫出來讓使用者輸入驗證碼
                 crate::background::show_main(&app);
-                app.emit("openship://two-factor", &params)
+                app.emit("navetta://two-factor", &params)
                     .context("無法通知畫面輸入驗證碼")?;
                 Ok(match tokio::time::timeout(PROMPT_TIMEOUT, rx).await {
                     Ok(Ok(answer)) => answer,
@@ -293,7 +294,7 @@ async fn login_with(
                 let (tx, rx) = oneshot::channel();
                 *pending.certs.lock().unwrap() = Some(tx);
                 crate::background::show_main(&app);
-                app.emit("openship://max-certs", &view)
+                app.emit("navetta://max-certs", &view)
                     .context("無法通知畫面選擇憑證")?;
                 Ok(tokio::time::timeout(PROMPT_TIMEOUT, rx)
                     .await
@@ -351,7 +352,7 @@ pub(crate) struct SavedAccount {
     pub(crate) password: String,
 }
 
-/// 認證管理員裡 OpenShip 底下的一個項目（帳號、簽名站的 token 都放這裡）。
+/// 認證管理員裡 Navetta 底下的一個項目（帳號、簽名站的 token 都放這裡）。
 pub(crate) fn secret_entry(key: &str) -> Option<keyring::Entry> {
     keyring::Entry::new(KEYRING_SERVICE, key).ok()
 }
@@ -844,7 +845,7 @@ pub async fn install_from_source(
         &udid,
         &source_url,
         &bundle_id,
-        "openship://install-progress",
+        "navetta://install-progress",
     )
     .await;
     drop(guard);

@@ -9,11 +9,11 @@ const s = t(data.language);
 const { app, latest, downloads, repo, history } = data;
 const base = import.meta.env.BASE_URL;
 const pageUrl = new URL(base, Astro.site ?? 'http://localhost:4321').href;
-const docsBase = (process.env.OPENSHIP_DOCS_URL || 'https://doraeyi.github.io/openship').replace(/\/$/, '');
+const docsBase = (process.env.NAVETTA_DOCS_URL || 'https://doraeyi.github.io/navetta').replace(/\/$/, '');
 const docsLang = data.language === 'en' ? 'en' : 'zh-TW';
 const setupGuide = `${docsBase}/${docsLang}/user/install-sidestore/`;
-// iPhone 用 OpenShip 安裝精靈（Windows）安裝，到期前自動續簽
-const installerUrl = process.env.OPENSHIP_INSTALLER_URL || 'https://github.com/doraeyi/openship/releases/latest';
+// iPhone 用 Navetta 安裝精靈（Windows）安裝，到期前自動續簽
+const installerUrl = process.env.NAVETTA_INSTALLER_URL || 'https://github.com/doraeyi/navetta/releases/latest';
 const qr = await QRCode.toString(pageUrl, { type: 'svg', margin: 1, width: 200 });
 const hasIos = Boolean(downloads.sidestore);
 const hasAndroid = Boolean(downloads.apk);

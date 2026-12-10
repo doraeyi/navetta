@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 組出「Use this template」用的 repo：新建一個乾淨的 Flutter 專案，
-# 放進範例 app 的程式碼與 template-repo/ 底下的 OpenShip 設定。
-# 產出的資料夾推到 GitHub 的 openship-template repo，並在設定裡勾選 Template repository。
+# 放進範例 app 的程式碼與 template-repo/ 底下的 Navetta 設定。
+# 產出的資料夾推到 GitHub 的 navetta-template repo，並在設定裡勾選 Template repository。
 #
 # 用法：build-template.sh <輸出資料夾>
 set -euo pipefail
@@ -23,7 +23,7 @@ cp -R "$here/examples/flutter-hello/lib" "$out/lib"
 cp -R "$here/examples/flutter-hello/test" "$out/test"
 sed -i.bak 's#package:flutter_hello/#package:myapp/#g' "$out"/test/*.dart && rm -f "$out"/test/*.bak
 
-# OpenShip 設定、workflow 與說明
+# Navetta 設定、workflow 與說明
 cp -R "$here/template-repo/." "$out/"
 
 (cd "$out" && flutter pub get >/dev/null && flutter test)

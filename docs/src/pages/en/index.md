@@ -1,33 +1,55 @@
 ---
 layout: ../../layouts/Doc.astro
-title: OpenShip documentation
-description: Write once on Windows, push one tag, ship Android, iOS and a PWA
+title: 'Navetta: ship it the day you finish it'
+seoTitle: 'Navetta: release Flutter apps to iOS, Android and web in one step, sign iOS IPAs without a Mac'
+description: 'Push one Git tag to release an Android APK, an iOS IPA and a web app together. No Mac and no Apple developer fee: sign with a free Apple ID and re-sign automatically, with signing keys and accounts kept on your own PC.'
+home: true
 ---
 
-OpenShip lets solo developers who only have Windows ship one Flutter codebase to every platform with a single git tag:
+With AI, building an app takes days. What slows you down is everything after: signing the Android build, needing a Mac and $99 a year for iOS, signing the IPA, making a download page, free signatures expiring every 7 days, and users who don't know how to update.
 
-- **Android**: a signed APK on GitHub Releases
-- **iOS**: an unsigned IPA plus an app source; users sign and install it with their own Apple ID using the OpenShip installer, which re-signs it before it expires
-- **Web (PWA)**: for iPhone users who prefer not to sideload
-- **Download page**: shows the right install option for each phone
+**Navetta connects the whole path from deploy to release.** Push a git tag, and about 15 minutes later you have:
 
-No Mac and no US$99/year Apple membership required.
+- **Android**: a signed APK in a GitHub Release
+- **iOS**: the IPA and a way to install it. Users sign with their own free Apple ID, or your PC signs it for everyone as a signing station
+- **Web app (PWA)**: for anyone who'd rather not sideload
+- **Download page**: shows the right install method for each phone, with a QR code on desktop
+
+No Mac, and no $99 a year to Apple.
+
+> **About the name**: a navetta is an Italian shuttle boat. In Venice nobody needs to sail their own boat: the shuttle carries people and goods across, on time, every day. You build the app; Navetta delivers every version to your users, on time.
+
+## Signing keys and accounts stay on your PC
+
+- Apple IDs sign in directly with Apple, never through a Navetta server; a remembered password is kept only in Windows Credential Manager
+- iOS signing certificates are created and used on your own PC; private keys are never uploaded
+- Android signing keys live in your own repo's GitHub Secrets
+- Installer updates are signed and verified before they install
+- No enterprise certificates, exploits or jailbreaks
+
+## Nothing to babysit after release
+
+- **Automatic re-signing**: free signatures expire every 7 days; Navetta re-signs before they do and updates the app when you publish
+- **Developer signing station**: your PC signs every week, and users update with one tap on the download page, with no PC or Apple ID of their own
+- **In-app update prompts**: add the [`navetta_update`](dev/in-app-update/) package to a Flutter app and it prompts users when a new version or signature is ready; one tap installs it
 
 ## For developers
 
-1. [First release](dev/getting-started/)
-2. [Android signing](dev/android-signing/)
-3. [openship.yaml reference](dev/configuration/)
-4. [Local iOS builds on Windows](dev/local-ios/) (experimental)
+1. [First release](dev/getting-started/): from the template to your first version
+2. [Android signing](dev/android-signing/): create a keystore and set the GitHub secrets
+3. [Developer signing](dev/developer-signing/): users need no PC and no Apple ID
+4. [In-app update prompts](dev/in-app-update/): remind users to update inside your app
+5. [navetta.yaml reference](dev/configuration/): what each field means
+6. [Local iOS builds on Windows](dev/local-ios/): build and install on an iPhone without the cloud (experimental)
 
 ## For app users
 
-- iPhone: [install the app](user/install-sidestore/) → [automatic re-signing](user/auto-refresh/) → [troubleshooting](user/troubleshooting/)
-- Android: [install the APK](user/android/)
+- iPhone: [Install the app](user/install-sidestore/) → [Automatic re-signing](user/auto-refresh/) → [Troubleshooting](user/troubleshooting/)
+- Android: [Install the APK](user/android/)
 
-## What OpenShip never does
+## What Navetta doesn't do
 
-- Store, proxy or forward anyone's Apple ID credentials (the installer signs in to Apple directly from the user's own PC)
+- Store, proxy or forward anyone's Apple ID credentials
 - Use enterprise certificates, exploits or jailbreaks
-- Redistribute Xcode, the iOS SDK or any other Apple files
-- Support paid apps or in-app purchases; use the App Store for those
+- Distribute Xcode, the iOS SDK or other Apple files
+- Support paid apps or in-app purchases: use the App Store for those

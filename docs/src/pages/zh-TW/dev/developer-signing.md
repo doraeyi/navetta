@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: 開發者簽名模式
+description: '用自己的電腦當簽名站，自動重簽 iOS IPA。iPhone 使用者第一次接線安裝後，在下載頁按一下就能更新，不需要 Mac，也不需要自己的 Apple ID。'
 ---
 
 一般情況下，iPhone 用戶要用自己的 Windows 電腦和 Apple ID 簽名安裝。開發者簽名模式改成**由開發者每週簽好**：每支 iPhone 第一次拿到開發者的電腦接線裝一次，之後用戶在下載頁按「直接安裝／更新」就會更新，**不需要自己的電腦和 Apple ID**。
@@ -21,7 +22,7 @@ title: 開發者簽名模式
 ```
 開發者推 tag ─→ GitHub Actions 產生 IPA、下載頁、manifest.plist、signing.json
                                    │
-開發者電腦的 OpenShip 簽名站 ←─────┘ 讀 signing.json
+開發者電腦的 Navetta 簽名站 ←─────┘ 讀 signing.json
   ├─ 接線安裝：登記 iPhone → 重簽並上傳到 GitHub Release「signed」→ 用 USB 裝進去
   └─ 每 5 天、或有新版時：自動重簽並上傳
 
@@ -46,11 +47,11 @@ title: 開發者簽名模式
 
 ## 3. 設定簽名站，取得 Team ID
 
-1. 在開發者的 Windows 電腦安裝 [OpenShip](https://github.com/doraeyi/openship/releases/latest)。第一次開啟時選「我是開發者，要架簽名站」；已經用過的話，到「設定」打開「顯示開發者工具」，左側就會出現「開發者」區。
+1. 在開發者的 Windows 電腦安裝 [Navetta](https://github.com/doraeyi/navetta/releases/latest)。第一次開啟時選「我是開發者，要架簽名站」；已經用過的話，到「設定」打開「顯示開發者工具」，左側就會出現「開發者」區。
 2. 在「簽名站設定」填入下載頁網址、GitHub token、專門簽名的 Apple ID 與密碼，按「儲存並登入」。
-3. 「簽名狀態」頁會顯示這個 Apple ID 的 **Team ID**（10 碼英數）和要加進 openship.yaml 的設定。
+3. 「簽名狀態」頁會顯示這個 Apple ID 的 **Team ID**（10 碼英數）和要加進 navetta.yaml 的設定。
 
-## 4. 修改 openship.yaml 並發布
+## 4. 修改 navetta.yaml 並發布
 
 ```yaml
 ios:
@@ -78,7 +79,7 @@ ios:
 
 ## 選用：UDID 小服務
 
-`udid-service/` 是一個 Cloudflare Workers 小服務，讓用戶在網頁上安裝描述檔、送出 iPhone 登記申請（會開成 GitHub issue），簽名站可以先核准登記。因為第一次安裝本來就要接線，而接線安裝會自動登記，**大多數情況用不到**。部署方式見 [udid-service/README.md](https://github.com/doraeyi/openship/tree/main/udid-service)，網址填在 `ios.developer_signing.udid_service`。
+`udid-service/` 是一個 Cloudflare Workers 小服務，讓用戶在網頁上安裝描述檔、送出 iPhone 登記申請（會開成 GitHub issue），簽名站可以先核准登記。因為第一次安裝本來就要接線，而接線安裝會自動登記，**大多數情況用不到**。部署方式見 [udid-service/README.md](https://github.com/doraeyi/navetta/tree/main/udid-service)，網址填在 `ios.developer_signing.udid_service`。
 
 ## 常見問題
 

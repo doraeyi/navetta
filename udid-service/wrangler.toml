@@ -1,5 +1,5 @@
-# OpenShip UDID 小服務。部署方式見 README.md。
-name = "openship-udid"
+# Navetta UDID 小服務。部署方式見 README.md。
+name = "navetta-udid"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 

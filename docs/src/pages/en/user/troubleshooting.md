@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Troubleshooting
+description: 'Common iPhone sideloading problems: the 3-app limit, running out of App IDs, apps that won''t open, re-signing that doesn''t happen, untrusted developer, iPhone not detected.'
 ---
 
 ## Only 3 apps
@@ -17,7 +18,7 @@ The signature has probably expired. Connect the iPhone by USB, open the installe
 
 ## It didn't re-sign automatically
 
-1. Is the PC on, with the OpenShip icon in the notification area?
+1. Is the PC on, with the Navetta icon in the notification area?
 2. Are the iPhone and PC on the same Wi-Fi? Some office or school networks block devices from seeing each other; use the USB cable instead.
 3. Does My apps show why the last attempt failed?
 4. After an iOS update or resetting trust, connect by USB once and tap Trust again.

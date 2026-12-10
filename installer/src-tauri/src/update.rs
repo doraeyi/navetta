@@ -1,5 +1,5 @@
 //! 安裝精靈自己的自動更新：到 GitHub Release 的 latest.json 查最新版，
-//! 下載後先用內建的公鑰驗證簽章，確認是 OpenShip 發的才安裝。
+//! 下載後先用內建的公鑰驗證簽章，確認是 Navetta 發的才安裝。
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -59,7 +59,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
             move |chunk, total| {
                 downloaded += chunk as u64;
                 let _ = emitter.emit(
-                    "openship://update-progress",
+                    "navetta://update-progress",
                     UpdateProgress { downloaded, total },
                 );
             },

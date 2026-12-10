@@ -1,4 +1,4 @@
-# OpenShip 自己的 CI：Rust 測試、下載頁測試、發布流程模擬，
+# Navetta 自己的 CI：Rust 測試、下載頁測試、發布流程模擬，
 # 並用範例 app 實際跑一次完整的 release workflow（只編譯不發布），確保 workflow 沒壞。
 name: CI
 
@@ -60,7 +60,7 @@ jobs:
       - name: 安裝精靈前端
         run: npm test
         working-directory: installer
-      - run: cargo build -p openship
+      - run: cargo build -p navetta
       - run: bash scripts/e2e-publish.sh
       - name: 文件站
         working-directory: docs
@@ -86,7 +86,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: App 內更新提醒套件
-        working-directory: packages/openship_update
+        working-directory: packages/navetta_update
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
@@ -96,8 +96,8 @@ jobs:
     name: 完整發布流程（不發布）
     uses: ./.github/workflows/release.yml
     with:
-      openship-repo: ${{ github.repository }}
-      openship-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      navetta-repo: ${{ github.repository }}
+      navetta-ref: ${{ github.event.pull_request.head.sha || github.sha }}
       app-dir: examples/flutter-hello
       flutter-version: 3.50.2
       publish: false

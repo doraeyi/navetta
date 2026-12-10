@@ -1,11 +1,12 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: In-app update prompts (Flutter)
+description: 'Use the navetta_update Flutter package to prompt for updates inside your app: a card appears when the signature is about to expire or a new version is ready, and one tap installs it.'
 ---
 
 With [developer signing](../developer-signing/), users have to go back to the download page every 7 days and tap "Install or update directly". It's easy to forget, and then the app won't open.
 
-`openship_update` is a Flutter package. Once it's in your app:
+`navetta_update` is a Flutter package. Once it's in your app:
 
 - When the signing station re-signs or you publish a new version, a card appears in the app. Users tap **Update** and get the iOS install prompt right away, without opening the download page. Their data stays.
 - You can schedule a local notification that reminds users to open the app the day before the signature expires.
@@ -24,35 +25,35 @@ On Android, App Store builds, the simulator, and copies not signed by the statio
 ## 1. Add the package
 
 ```sh
-flutter pub add openship_update
+flutter pub add navetta_update
 ```
 
-The package is on [pub.dev](https://pub.dev/packages/openship_update). To follow OpenShip's latest code instead, take it from GitHub:
+The package is on [pub.dev](https://pub.dev/packages/navetta_update). To follow Navetta's latest code instead, take it from GitHub:
 
 ```yaml
 dependencies:
-  openship_update:
+  navetta_update:
     git:
-      url: https://github.com/doraeyi/openship.git
-      path: packages/openship_update
+      url: https://github.com/doraeyi/navetta.git
+      path: packages/navetta_update
 ```
 
 When you release with developer signing on and the app doesn't use the package yet, the release log shows a notice. It goes away once the package is added.
 
 ## 2. Show the card
 
-Put `OpenShipUpdateBanner` on a screen that's always visible, such as your app shell. It checks when the app opens and when it comes back from the background, and takes no space when there's nothing to update:
+Put `NavettaUpdateBanner` on a screen that's always visible, such as your app shell. It checks when the app opens and when it comes back from the background, and takes no space when there's nothing to update:
 
 ```dart
-import 'package:openship_update/openship_update.dart';
+import 'package:navetta_update/navetta_update.dart';
 
 Stack(
   children: [
     page,
     Positioned(
       left: 16, right: 16, bottom: 100,
-      child: OpenShipUpdateBanner(
-        pageUrl: 'https://you.github.io/your-app/',  // the download page OpenShip generates
+      child: NavettaUpdateBanner(
+        pageUrl: 'https://you.github.io/your-app/',  // the download page Navetta generates
       ),
     ),
   ],
@@ -62,10 +63,10 @@ Stack(
 The card is in Traditional Chinese when the app's language is Chinese and in English otherwise. For your own design, pass `builder`:
 
 ```dart
-OpenShipUpdateBanner(
+NavettaUpdateBanner(
   pageUrl: '...',
   builder: (context, status, install, dismiss) => MyBanner(
-    text: status.kind == OpenShipUpdateKind.newVersion ? 'Version ${status.newVersion}' : 'Renew signature',
+    text: status.kind == NavettaUpdateKind.newVersion ? 'Version ${status.newVersion}' : 'Renew signature',
     onTap: install,
   ),
 )
@@ -76,7 +77,7 @@ OpenShipUpdateBanner(
 Free signing can't use Apple push notifications, but local notifications work. `onStatus` is called after every check, and `status.expiresAt` is when the signature on this phone expires. Schedule a notification with [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications):
 
 ```dart
-OpenShipUpdateBanner(
+NavettaUpdateBanner(
   pageUrl: '...',
   onStatus: (status) {
     final at = status.remindAt;  // the day before expiry; the station has re-signed by then
@@ -100,9 +101,9 @@ Reuse a fixed notification id so the new expiry replaces the old one after an up
 ## Without the card
 
 ```dart
-final status = await OpenShipUpdate.check(pageUrl: 'https://you.github.io/your-app/');
+final status = await NavettaUpdate.check(pageUrl: 'https://you.github.io/your-app/');
 if (status.canInstall) {
-  await OpenShipUpdate.install(status);  // shows the iOS install prompt
+  await NavettaUpdate.install(status);  // shows the iOS install prompt
 }
 ```
 
@@ -117,5 +118,5 @@ Values of `status.kind`:
 
 ## Notes
 
-- The signing station uploads `signed.json` from OpenShip **0.3.4**. With an older station, the package falls back to the version number in `signing.json` and the expiry date. It still works, just less precisely.
+- The signing station uploads `signed.json` from Navetta **0.3.4**. With an older station, the package falls back to the version number in `signing.json` and the expiry date. It still works, just less precisely.
 - Tapping Update installs over the existing app and keeps its data. If a user deletes the app, it has to be installed over USB again.

@@ -23,7 +23,7 @@ pub const BACKGROUND_ARG: &str = "--background";
 /// 第一次檢查等開機後一分鐘，避免跟其他開機程式搶資源。
 const FIRST_CHECK: Duration = Duration::from_secs(60);
 const CHECK_EVERY: Duration = Duration::from_secs(15 * 60);
-const REFRESH_EVENT: &str = "openship://refresh-progress";
+const REFRESH_EVENT: &str = "navetta://refresh-progress";
 
 /// 清單檔只能同時有一個人寫。
 static LIST_LOCK: Mutex<()> = Mutex::new(());
@@ -47,7 +47,7 @@ pub fn update_list(app: &AppHandle, change: impl FnOnce(&mut Vec<ManagedApp>)) {
         change(&mut list);
         let _ = apps::save(&path, &list);
     }
-    let _ = app.emit("openship://apps-changed", ());
+    let _ = app.emit("navetta://apps-changed", ());
 }
 
 pub fn show_main(app: &AppHandle) {
@@ -81,6 +81,33 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
     (if m <= 2 { y + 1 } else { y }, m, d)
 }
+
+/// 改名前的產品名稱。舊版把開機自動執行登記在這個名字下。
+#[cfg(windows)]
+const LEGACY_AUTOSTART: &str = "OpenShip Installer";
+
+/// 從 OpenShip 升級上來時，把舊名字的開機自動執行換成新名字，
+/// 免得開機時跑起還留在電腦上的舊版，也保留使用者原本「開機時執行」的選擇。
+#[cfg(windows)]
+pub fn migrate_legacy_autostart(app: &AppHandle) {
+    use std::os::windows::process::CommandExt as _;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let reg = |action: &str| {
+        std::process::Command::new("reg")
+            .args([action, RUN_KEY, "/v", LEGACY_AUTOSTART])
+            .args((action == "delete").then_some("/f"))
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .is_ok_and(|s| s.success())
+    };
+    if reg("query") && reg("delete") {
+        let _ = app.autolaunch().enable();
+    }
+}
+
+#[cfg(not(windows))]
+pub fn migrate_legacy_autostart(_app: &AppHandle) {}
 
 /// 第一次裝好 app 後：打開開機自動啟動，之後才能在背景續簽。
 pub fn after_first_install(app: &AppHandle) {
@@ -161,7 +188,7 @@ pub async fn check_once(app: &AppHandle, force: bool) -> usize {
                         &tr!("{name} 已自動續簽", "{name} was re-signed"),
                         &tr!(
                             "可以用到 {date}，之後精靈會再自動續簽。",
-                            "It works until {date}. OpenShip will re-sign it again before then."
+                            "It works until {date}. Navetta will re-sign it again before then."
                         ),
                     );
                     update_list(app, |l| apps::upsert(l, fresh));
@@ -179,7 +206,7 @@ pub async fn check_once(app: &AppHandle, force: bool) -> usize {
             } else {
                 tr!(
                     "請讓 iPhone 跟這台電腦連同一個 Wi‑Fi，或用 USB 線接上，精靈會自動續簽。",
-                    "Put your iPhone on the same Wi‑Fi as this PC, or plug it in, and OpenShip will re-sign it."
+                    "Put your iPhone on the same Wi‑Fi as this PC, or plug it in, and Navetta will re-sign it."
                 )
             };
             let (name, date) = (&item.name, date_text(item.expires_at()));
@@ -234,12 +261,12 @@ struct TrayMenu {
 
 fn tray_texts() -> [String; 4] {
     [
-        tr!("開啟 OpenShip", "Open OpenShip"),
+        tr!("開啟 Navetta", "Open Navetta"),
         tr!("立即續簽", "Re-sign now"),
         tr!("結束（不再自動續簽）", "Quit (stops auto re-signing)"),
         tr!(
-            "OpenShip：自動續簽 iPhone app",
-            "OpenShip: keeps your iPhone apps signed"
+            "Navetta：自動續簽 iPhone app",
+            "Navetta: keeps your iPhone apps signed"
         ),
     ]
 }

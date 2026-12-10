@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    uses: doraeyi/openship/.github/workflows/release.yml@v0
+    uses: doraeyi/navetta/.github/workflows/release.yml@v0
     with:
-      openship-ref: v0
+      navetta-ref: v0
     secrets: inherit

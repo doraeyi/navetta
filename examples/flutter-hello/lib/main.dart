@@ -16,7 +16,7 @@ class HelloApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Hello OpenShip',
+      title: 'Hello Navetta',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3B82F6)),
       ),
@@ -60,7 +60,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Hello OpenShip')),
+      appBar: AppBar(title: const Text('Hello Navetta')),
       body: Column(
         children: [
           if (_expiryWarning != null)

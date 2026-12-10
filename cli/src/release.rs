@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use clap::Args;
-use openship_core::site::{SiteInput, build_site};
-use openship_core::source::{Release, SiteUrls, Source, asset_name, build_source, parse_source};
-use openship_core::version::{Version, sync_project};
+use navetta_core::site::{SiteInput, build_site};
+use navetta_core::source::{Release, SiteUrls, Source, asset_name, build_source, parse_source};
+use navetta_core::version::{Version, sync_project};
 
 use crate::{github_output, load_config};
 
@@ -186,17 +186,18 @@ pub fn site(config: Option<&PathBuf>, a: SiteArgs) -> Result<()> {
     write_json(&a.out, &data)?;
 
     if let Some(dir) = &a.signing_out {
-        let info = input.ipa_url.as_deref().and_then(|ipa| {
-            openship_core::signing::build_signing(&cfg, &urls, &input.version, ipa)
-        });
+        let info = input
+            .ipa_url
+            .as_deref()
+            .and_then(|ipa| navetta_core::signing::build_signing(&cfg, &urls, &input.version, ipa));
         match info {
             Some(info) => {
                 std::fs::create_dir_all(dir)?;
                 std::fs::write(
-                    dir.join(openship_core::signing::MANIFEST_FILE),
-                    openship_core::signing::manifest_plist(&info),
+                    dir.join(navetta_core::signing::MANIFEST_FILE),
+                    navetta_core::signing::manifest_plist(&info),
                 )?;
-                write_json(&dir.join(openship_core::signing::SIGNING_FILE), &info)?;
+                write_json(&dir.join(navetta_core::signing::SIGNING_FILE), &info)?;
                 println!("已產生開發者簽名的 manifest.plist 與 signing.json");
                 let pubspec = root.join(&cfg.flutter.project_dir).join("pubspec.yaml");
                 if let Some(hint) = update_hint(std::fs::read_to_string(pubspec).ok().as_deref()) {
@@ -248,15 +249,19 @@ fn write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<()> {
     std::fs::write(path, text).with_context(|| format!("寫不進 {}", path.display()))
 }
 
-const UPDATE_PACKAGE: &str = "openship_update";
-const UPDATE_DOCS: &str = "https://doraeyi.github.io/openship/zh-TW/dev/in-app-update/";
+const UPDATE_PACKAGE: &str = "navetta_update";
+/// 改名前的套件名稱，用它的 app 也不用再提示。
+const LEGACY_UPDATE_PACKAGE: &str = "openship_update";
+const UPDATE_DOCS: &str = "https://doraeyi.github.io/navetta/zh-TW/dev/in-app-update/";
 
-/// 開發者簽名的 Flutter app 還沒接 openship_update 時，提醒可以接。接了之後就不再出現。
+/// 開發者簽名的 Flutter app 還沒接 navetta_update 時，提醒可以接。接了之後就不再出現。
 fn update_hint(pubspec: Option<&str>) -> Option<String> {
     let pubspec = pubspec?;
-    let uses = pubspec
-        .lines()
-        .any(|l| l.trim_start().starts_with(&format!("{UPDATE_PACKAGE}:")));
+    let uses = pubspec.lines().map(str::trim_start).any(|l| {
+        [UPDATE_PACKAGE, LEGACY_UPDATE_PACKAGE]
+            .iter()
+            .any(|p| l.starts_with(&format!("{p}:")))
+    });
     (!uses).then(|| {
         format!(
             "在 app 裡接上 {UPDATE_PACKAGE} 套件，簽名站重簽或發新版時，app 會自己提醒使用者更新，不用記得回下載頁。做法：{UPDATE_DOCS}"
@@ -271,13 +276,11 @@ mod tests {
     #[test]
     fn hints_update_package_until_used() {
         let plain = "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n";
-        assert!(
-            update_hint(Some(plain))
-                .unwrap()
-                .contains("openship_update")
-        );
-        let with = format!("{plain}  openship_update: ^0.1.0\n");
+        assert!(update_hint(Some(plain)).unwrap().contains("navetta_update"));
+        let with = format!("{plain}  navetta_update: ^0.1.0\n");
         assert_eq!(update_hint(Some(&with)), None);
+        let legacy = format!("{plain}  openship_update: ^0.1.0\n");
+        assert_eq!(update_hint(Some(&legacy)), None);
         assert_eq!(update_hint(None), None);
     }
 

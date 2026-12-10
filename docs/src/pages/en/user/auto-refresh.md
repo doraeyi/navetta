@@ -1,9 +1,10 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Automatic re-signing
+description: 'Apps signed with a free Apple ID expire every 7 days. The Navetta installer re-signs and updates them before they expire; this page explains how and how to see the days left.'
 ---
 
-Apps signed with a free Apple ID **expire after 7 days** and won't open afterwards. The OpenShip installer re-signs them before that happens.
+Apps signed with a free Apple ID **expire after 7 days** and won't open afterwards. The Navetta installer re-signs them before that happens.
 
 ## How it works
 
@@ -16,7 +17,7 @@ All you need: **keep the PC on and let the phone join the same Wi-Fi.**
 
 ## My apps
 
-Click the OpenShip icon in the notification area to see how many days each app has left and whether the phone is connected, or press "Re-sign now". The right-click menu has "Re-sign now" too.
+Click the Navetta icon in the notification area to see how many days each app has left and whether the phone is connected, or press "Re-sign now". The right-click menu has "Re-sign now" too.
 
 ## Notes
 

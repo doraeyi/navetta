@@ -1,4 +1,4 @@
-//! OpenShip 安裝精靈：接上 iPhone、登入 Apple ID，把開發者的 app 直接裝進手機，
+//! Navetta 安裝精靈：接上 iPhone、登入 Apple ID，把開發者的 app 直接裝進手機，
 //! 之後常駐在右下角，app 到期前自動重新簽名。
 //!
 //! 檢查環境、列出裝置、讀啟動參數在這個檔案；
@@ -12,7 +12,7 @@ mod station;
 mod update;
 
 use lang::tr;
-use openship_core::usbmuxd;
+use navetta_core::usbmuxd;
 use serde::Serialize;
 use tauri::Manager;
 use tauri_plugin_opener::OpenerExt;
@@ -172,6 +172,7 @@ pub fn run() {
         .setup(|app| {
             lang::init(app.handle());
             background::build_tray(app)?;
+            background::migrate_legacy_autostart(app.handle());
             background::spawn_scheduler(app.handle().clone());
             let hidden = std::env::args().any(|a| a == background::BACKGROUND_ARG);
             if !hidden && let Some(w) = app.get_webview_window("main") {
@@ -221,7 +222,7 @@ pub fn run() {
             update::install_update
         ])
         .build(tauri::generate_context!())
-        .expect("OpenShip 安裝精靈啟動失敗")
+        .expect("Navetta 安裝精靈啟動失敗")
         .run(|app, event| {
             // 最後一個視窗關掉時，有在管理 app 就繼續待在右下角
             if let tauri::RunEvent::ExitRequested {

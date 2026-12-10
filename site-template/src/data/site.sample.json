@@ -1,14 +1,14 @@
 {
   "language": "zh-TW",
   "app": {
-    "name": "Hello OpenShip",
-    "developer": "OpenShip",
+    "name": "Hello Navetta",
+    "developer": "Navetta",
     "subtitle": "一份程式碼，三個平台",
-    "description": "OpenShip 的範例 app。從同一份 Flutter 程式碼，推一次 tag 就同時發布\nAndroid APK、iOS（SideStore）與網頁版 PWA。",
+    "description": "Navetta 的範例 app。從同一份 Flutter 程式碼，推一次 tag 就同時發布\nAndroid APK、iOS（SideStore）與網頁版 PWA。",
     "icon": "sample/icon.png",
     "screenshots": [],
     "tint_color": "#3B82F6",
-    "bundle_id": "dev.openship.flutterHello",
+    "bundle_id": "dev.navetta.flutterHello",
     "min_ios_version": "13.0"
   },
   "latest": {
@@ -18,13 +18,13 @@
     "release_url": "https://github.com/example/hello/releases/tag/v1.1.0"
   },
   "downloads": {
-    "apk": "https://github.com/example/hello/releases/download/v1.1.0/hello-openship-1.1.0-arm64-v8a.apk",
+    "apk": "https://github.com/example/hello/releases/download/v1.1.0/hello-navetta-1.1.0-arm64-v8a.apk",
     "apk_variants": [
-      { "abi": "arm64-v8a", "url": "https://github.com/example/hello/releases/download/v1.1.0/hello-openship-1.1.0-arm64-v8a.apk" },
-      { "abi": "armeabi-v7a", "url": "https://github.com/example/hello/releases/download/v1.1.0/hello-openship-1.1.0-armeabi-v7a.apk" },
-      { "abi": "x86_64", "url": "https://github.com/example/hello/releases/download/v1.1.0/hello-openship-1.1.0-x86_64.apk" }
+      { "abi": "arm64-v8a", "url": "https://github.com/example/hello/releases/download/v1.1.0/hello-navetta-1.1.0-arm64-v8a.apk" },
+      { "abi": "armeabi-v7a", "url": "https://github.com/example/hello/releases/download/v1.1.0/hello-navetta-1.1.0-armeabi-v7a.apk" },
+      { "abi": "x86_64", "url": "https://github.com/example/hello/releases/download/v1.1.0/hello-navetta-1.1.0-x86_64.apk" }
     ],
-    "ipa": "https://github.com/example/hello/releases/download/v1.1.0/hello-openship-1.1.0.ipa",
+    "ipa": "https://github.com/example/hello/releases/download/v1.1.0/hello-navetta-1.1.0.ipa",
     "pwa": "https://example.github.io/hello/app/",
     "source": "https://example.github.io/hello/apps.json",
     "sidestore": "sidestore://source?url=https%3A%2F%2Fexample.github.io%2Fhello%2Fapps.json",

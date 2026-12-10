@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Developer signing
+description: 'Use your own PC as a signing station that re-signs your iOS IPA automatically. After one USB install, iPhone users update with one tap, with no Mac and no Apple ID of their own.'
 ---
 
 Normally each iPhone user signs the app with their own Windows PC and Apple ID. In developer signing mode, **the developer signs it every week**: each iPhone is installed once over USB on the developer's PC, and after that users tap "Install or update directly" on the download page to update. **Users don't need their own PC or Apple ID.**
@@ -21,7 +22,7 @@ Normally each iPhone user signs the app with their own Windows PC and Apple ID. 
 ```
 Developer pushes a tag ─→ GitHub Actions builds the IPA, download page, manifest.plist and signing.json
                                    │
-OpenShip signing station on the developer's PC ←─┘ reads signing.json
+Navetta signing station on the developer's PC ←─┘ reads signing.json
   ├─ Install over USB: register the iPhone → re-sign and upload to the "signed" GitHub release → install over USB
   └─ Every 5 days, or when there's a new version: re-sign and upload automatically
 
@@ -46,11 +47,11 @@ On GitHub, go to **Settings → Developer settings → Fine-grained tokens** and
 
 ## 3. Set up the signing station and get the Team ID
 
-1. Install [OpenShip](https://github.com/doraeyi/openship/releases/latest) on the developer's Windows PC. On first launch choose "I'm a developer setting up signing"; if you've used it before, turn on "Show developer tools" in Settings and a "Developer" section appears in the sidebar.
+1. Install [Navetta](https://github.com/doraeyi/navetta/releases/latest) on the developer's Windows PC. On first launch choose "I'm a developer setting up signing"; if you've used it before, turn on "Show developer tools" in Settings and a "Developer" section appears in the sidebar.
 2. In "Station settings", enter the download page URL, the GitHub token and the signing Apple ID and password, then click "Save and sign in".
-3. The "Signing status" page shows the Apple ID's **Team ID** (10 letters and digits) and the settings to add to openship.yaml.
+3. The "Signing status" page shows the Apple ID's **Team ID** (10 letters and digits) and the settings to add to navetta.yaml.
 
-## 4. Update openship.yaml and release
+## 4. Update navetta.yaml and release
 
 ```yaml
 ios:
@@ -78,7 +79,7 @@ So users don't have to remember the download page, add [in-app update prompts](.
 
 ## Optional: UDID service
 
-`udid-service/` is a small Cloudflare Workers service that lets users install a profile on a web page and send an iPhone registration request (opened as a GitHub issue) for the signing station to approve. Since the first install needs USB anyway, and installing over USB registers the iPhone automatically, **most setups don't need it**. See [udid-service/README.md](https://github.com/doraeyi/openship/tree/main/udid-service) to deploy it, and put its URL in `ios.developer_signing.udid_service`.
+`udid-service/` is a small Cloudflare Workers service that lets users install a profile on a web page and send an iPhone registration request (opened as a GitHub issue) for the signing station to approve. Since the first install needs USB anyway, and installing over USB registers the iPhone automatically, **most setups don't need it**. See [udid-service/README.md](https://github.com/doraeyi/navetta/tree/main/udid-service) to deploy it, and put its URL in `ios.developer_signing.udid_service`.
 
 ## FAQ
 

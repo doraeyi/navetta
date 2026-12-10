@@ -1,5 +1,5 @@
 ---
-name: OpenShip
+name: Navetta
 description: 讓沒有付費開發者帳號的人也能發 iOS app 的桌面工具，外觀接近 macOS 系統設定
 colors:
   accent: "#0a7aff"
@@ -154,13 +154,13 @@ components:
     width: "380px"
 ---
 
-# Design System: OpenShip
+# Design System: Navetta
 
 ## Overview
 
 **Creative North Star: "系統設定裡的一頁"**
 
-OpenShip 桌面版看起來要像 macOS 系統設定多出來的一個面板：左邊是來源清單，右邊每個工作一頁，內容是白色圓角的 inset grouped 清單。介面不自創品牌語彙，而是借用使用者已經在 iPhone 和 Mac 上看慣的東西：彩色圓角方塊圖示、內縮的細分隔線、系統藍的主要按鈕、狀態色只用來說好壞。
+Navetta 桌面版看起來要像 macOS 系統設定多出來的一個面板：左邊是來源清單，右邊每個工作一頁，內容是白色圓角的 inset grouped 清單。介面不自創品牌語彙，而是借用使用者已經在 iPhone 和 Mac 上看慣的東西：彩色圓角方塊圖示、內縮的細分隔線、系統藍的主要按鈕、狀態色只用來說好壞。
 
 密度中等偏緊，接近原生設定 app：清單列最低 44px，內容欄最寬 660px，置中。每一頁都從同一個「狀態列」開始，先講結論（好／要注意／壞），再講一句原因，右邊最多一顆動作按鈕；下面才是細節清單。一般使用者和開發者看的是同一套元件，差別只在側邊欄多一組「開發者」。
 

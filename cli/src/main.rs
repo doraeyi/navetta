@@ -1,4 +1,4 @@
-//! `openship`：OpenShip 的命令列工具。
+//! `navetta`：Navetta 的命令列工具。
 //! 雲端 workflow 用它同步版本、產生 source 與下載頁資料；開發者在本機用它檢查設定、
 //! 產生 iPhone 配對檔，以及（實驗性）在 Windows 上直接編譯並裝到 iPhone。
 
@@ -10,16 +10,16 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
-use openship_core::config::{CONFIG_FILE, Config, TEMPLATE};
+use navetta_core::config::{CONFIG_FILE, Config, LEGACY_CONFIG_FILE, TEMPLATE};
 
 #[derive(Parser)]
 #[command(
-    name = "openship",
+    name = "navetta",
     version,
     about = "一次推 tag，同時發布 Android、iOS 與 PWA"
 )]
 struct Cli {
-    /// openship.yaml 的位置，預設從目前目錄往上找
+    /// navetta.yaml 的位置，預設從目前目錄往上找
     #[arg(long, global = true)]
     config: Option<PathBuf>,
     #[command(subcommand)]
@@ -28,13 +28,13 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// 在目前目錄建立 openship.yaml 範本
+    /// 在目前目錄建立 navetta.yaml 範本
     Init {
         /// 已經有設定檔也覆蓋
         #[arg(long)]
         force: bool,
     },
-    /// 檢查 openship.yaml 與它引用的檔案
+    /// 檢查 navetta.yaml 與它引用的檔案
     Validate,
     /// 從 tag 算出版本號與 build number，可同步寫進 Flutter 專案
     Version(release::VersionArgs),
@@ -63,6 +63,15 @@ fn main() {
     }
 }
 
+/// repo 根目錄裡實際用的設定檔名稱：新的 navetta.yaml，或改名前的 openship.yaml。
+fn config_name(root: &std::path::Path) -> &'static str {
+    if !root.join(CONFIG_FILE).is_file() && root.join(LEGACY_CONFIG_FILE).is_file() {
+        LEGACY_CONFIG_FILE
+    } else {
+        CONFIG_FILE
+    }
+}
+
 /// 找到並讀入設定檔，回傳設定與 repo 根目錄。
 pub fn load_config(explicit: Option<&PathBuf>) -> Result<(Config, PathBuf)> {
     let path = match explicit {
@@ -70,7 +79,7 @@ pub fn load_config(explicit: Option<&PathBuf>) -> Result<(Config, PathBuf)> {
         None => {
             let cwd = std::env::current_dir()?;
             Config::find(&cwd)
-                .with_context(|| format!("找不到 {CONFIG_FILE}。先執行 `openship init` 建立一份"))?
+                .with_context(|| format!("找不到 {CONFIG_FILE}。先執行 `navetta init` 建立一份"))?
         }
     };
     let cfg = Config::load(&path)?;
@@ -90,15 +99,21 @@ fn run(cli: Cli) -> Result<()> {
             }
             std::fs::write(&path, TEMPLATE)?;
             println!(
-                "已建立 {CONFIG_FILE}，填好 app 名稱、bundle id 與圖示後執行 `openship validate`"
+                "已建立 {CONFIG_FILE}，填好 app 名稱、bundle id 與圖示後執行 `navetta validate`"
             );
             Ok(())
         }
         Command::Validate => {
             let (cfg, root) = load_config(cli.config.as_ref())?;
             let problems = cfg.validate(Some(&root));
+            let name = config_name(&root);
+            if name == LEGACY_CONFIG_FILE {
+                println!(
+                    "提示：{LEGACY_CONFIG_FILE} 是改名前的檔名，還是讀得到；想改的話直接改成 {CONFIG_FILE}"
+                );
+            }
             if problems.is_empty() {
-                println!("✔ {CONFIG_FILE} 沒有問題（平台：{}）", platforms(&cfg));
+                println!("✔ {name} 沒有問題（平台：{}）", platforms(&cfg));
                 github_output(&[
                     (
                         "platforms",
@@ -117,7 +132,7 @@ fn run(cli: Cli) -> Result<()> {
                 for p in &problems {
                     eprintln!("✘ {p}");
                 }
-                bail!("{CONFIG_FILE} 有 {} 個問題", problems.len())
+                bail!("{name} 有 {} 個問題", problems.len())
             }
         }
         Command::Version(a) => release::version(cli.config.as_ref(), a),
@@ -150,7 +165,7 @@ pub fn github_output(pairs: &[(&str, String)]) -> Result<()> {
         .open(path)?;
     for (k, v) in pairs {
         if v.contains('\n') {
-            writeln!(f, "{k}<<OPENSHIP_EOF\n{v}\nOPENSHIP_EOF")?;
+            writeln!(f, "{k}<<NAVETTA_EOF\n{v}\nNAVETTA_EOF")?;
         } else {
             writeln!(f, "{k}={v}")?;
         }

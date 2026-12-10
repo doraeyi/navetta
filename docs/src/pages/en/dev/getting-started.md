@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: "Developers: first release"
+description: 'From a Flutter project to your first release: add the workflow, fill in navetta.yaml, enable GitHub Pages, and push one tag to ship an Android APK, an iOS IPA and a web app.'
 ---
 
 Goal: an app that Android and iOS users can download, in about 30 minutes.
@@ -12,15 +13,15 @@ Goal: an app that Android and iOS users can download, in about 30 minutes.
 
 ## 1. Create the project
 
-Click **Use this template** on the OpenShip template repo, clone it, and set your own bundle id:
+Click **Use this template** on the Navetta template repo, clone it, and set your own bundle id:
 
 ```bash
 flutter create --org com.yourname --project-name myapp .
 ```
 
-Already have a Flutter project? Copy `openship.yaml` and `.github/workflows/` from the template.
+Already have a Flutter project? Copy `navetta.yaml` and `.github/workflows/` from the template.
 
-## 2. Fill in openship.yaml
+## 2. Fill in navetta.yaml
 
 ```yaml
 app:
@@ -33,10 +34,10 @@ app:
   icon: web/icons/Icon-512.png
 ```
 
-Then check it with the [openship CLI](https://github.com/doraeyi/openship/releases):
+Then check it with the [navetta CLI](https://github.com/doraeyi/navetta/releases):
 
 ```bash
-openship validate
+navetta validate
 ```
 
 It checks the format, that the icon exists, and that the bundle ids match the native projects. If they differ, SideStore treats each release as a different app and users never get updates.
@@ -46,7 +47,7 @@ It checks the format, that the icon exists, and that the bundle ids match the na
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. **Settings → Environments → github-pages → Deployment branches and tags**: click **Add deployment branch or tag rule**, choose **Tag**, and enter `v*`.
 
-By default GitHub only lets the default branch (main or master) deploy to Pages. OpenShip deploys when you push a tag, so without step 2 the final "deploy download page" job fails because the tag is not allowed to deploy to `github-pages`. With the GitHub CLI:
+By default GitHub only lets the default branch (main or master) deploy to Pages. Navetta deploys when you push a tag, so without step 2 the final "deploy download page" job fails because the tag is not allowed to deploy to `github-pages`. With the GitHub CLI:
 
 ```bash
 gh api -X POST repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
@@ -78,7 +79,7 @@ Push a new tag such as `v1.1.0`. The version is written into pubspec, Info.plist
 
 ## iPhone users without their own PC
 
-Switch to [developer signing](../developer-signing/): your PC signs the app every week, and users update with one tap on the download page. Add the [`openship_update` package](../in-app-update/) to your app and it reminds users itself, so they don't even have to remember the download page.
+Switch to [developer signing](../developer-signing/): your PC signs the app every week, and users update with one tap on the download page. Add the [`navetta_update` package](../in-app-update/) to your app and it reminds users itself, so they don't even have to remember the download page.
 
 ## Pull request checks
 

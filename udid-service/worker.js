@@ -1,4 +1,4 @@
-// OpenShip UDID 小服務（Cloudflare Workers）。
+// Navetta UDID 小服務（Cloudflare Workers）。
 //
 // 開發者簽名模式要先知道每支 iPhone 的 UDID。iPhone 不讓網頁直接讀 UDID，
 // 只能用 Apple 的「描述檔服務」：使用者安裝一個描述檔，系統把 UDID 回傳到這裡。
@@ -19,6 +19,7 @@
 //
 // 這個服務不存任何資料：UDID 只放在網址與 GitHub issue 裡。
 
+// 沿用改名前的標記，簽名站靠它找出登記申請。
 export const ISSUE_MARKER = '<!-- openship-udid-request -->';
 
 const TEXT = {
@@ -113,11 +114,11 @@ export function mobileconfig(origin, appName) {
     </array>
   </dict>
   <key>PayloadOrganization</key>
-  <string>OpenShip</string>
+  <string>Navetta</string>
   <key>PayloadDisplayName</key>
   <string>${escapeHtml(appName)} – UDID</string>
   <key>PayloadIdentifier</key>
-  <string>dev.openship.udid.${id}</string>
+  <string>dev.navetta.udid.${id}</string>
   <key>PayloadUUID</key>
   <string>${id}</string>
   <key>PayloadType</key>
@@ -173,11 +174,11 @@ async function createIssue(env, data) {
     headers: {
       authorization: `Bearer ${env.GITHUB_TOKEN}`,
       accept: 'application/vnd.github+json',
-      'user-agent': 'openship-udid-service',
+      'user-agent': 'navetta-udid-service',
       'content-type': 'application/json',
     },
     body: JSON.stringify({
-      title: `[OpenShip] 登記 iPhone：${data.who || data.product || data.udid.slice(-6)}`,
+      title: `[Navetta] 登記 iPhone：${data.who || data.product || data.udid.slice(-6)}`,
       body: issueBody(data),
     }),
   });

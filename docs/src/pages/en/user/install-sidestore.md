@@ -1,9 +1,10 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Install the app on iPhone
+description: 'Install the app on your iPhone from Windows with the Navetta installer and your own free Apple ID, in about 5 minutes, with no Mac, SideStore or VPN.'
 ---
 
-The OpenShip installer signs apps that aren't on the App Store with **your own Apple ID** and installs them straight onto your iPhone. Nothing else is needed on the phone, and no VPN.
+The Navetta installer signs apps that aren't on the App Store with **your own Apple ID** and installs them straight onto your iPhone. Nothing else is needed on the phone, and no VPN.
 
 ## You need
 
@@ -13,7 +14,7 @@ The OpenShip installer signs apps that aren't on the App Store with **your own A
 
 ## Steps
 
-Download `OpenShip Installer` from [OpenShip Releases](https://github.com/doraeyi/openship/releases/latest), open it and follow the six steps.
+Download `Navetta Installer` from [Navetta Releases](https://github.com/doraeyi/navetta/releases/latest), open it and follow the six steps.
 
 1. **Check the PC**: if Apple's device service is missing, install the Apple Devices app from the Microsoft Store (or iTunes).
 2. **Connect the iPhone**: plug it in, unlock it, tap **Trust** and enter your passcode.
@@ -22,7 +23,7 @@ Download `OpenShip Installer` from [OpenShip Releases](https://github.com/doraey
 5. **Install**: the installer downloads the latest version, signs it with your Apple ID, installs it and turns on Wi-Fi re-signing.
 6. **Finish on the phone**: enable Developer Mode and trust the developer (below).
 
-> **Your Apple ID password** goes from your PC straight to Apple's sign-in servers and never passes through an OpenShip server. With "Remember" checked it is kept in Windows Credential Manager and used only to re-sign before the app expires; otherwise it isn't stored.
+> **Your Apple ID password** goes from your PC straight to Apple's sign-in servers and never passes through an Navetta server. With "Remember" checked it is kept in Windows Credential Manager and used only to re-sign before the app expires; otherwise it isn't stored.
 
 ## Developer Mode (iOS 16+)
 

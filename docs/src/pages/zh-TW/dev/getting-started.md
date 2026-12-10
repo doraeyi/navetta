@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: 開發者：第一次發布
+description: '從 Flutter 專案到推出第一版：加入 workflow、填 navetta.yaml、開啟 GitHub Pages，推一個 tag 就同時發布 Android APK、iOS IPA 與網頁版。'
 ---
 
 目標：30 分鐘內做出一個 Android 與 iOS 用戶都能下載的 app。
@@ -12,17 +13,17 @@ title: 開發者：第一次發布
 
 ## 1. 建立專案
 
-到 OpenShip template repo 按 **Use this template** 建立自己的 repo，clone 下來後改成自己的 bundle id：
+到 Navetta template repo 按 **Use this template** 建立自己的 repo，clone 下來後改成自己的 bundle id：
 
 ```bash
 flutter create --org com.yourname --project-name myapp .
 ```
 
-> 已經有 Flutter 專案的話，把 template 裡的 `openship.yaml` 與 `.github/workflows/` 複製過去即可。
+> 已經有 Flutter 專案的話，把 template 裡的 `navetta.yaml` 與 `.github/workflows/` 複製過去即可。
 
 ## 2. 填設定檔
 
-打開 `openship.yaml`，至少改這幾個欄位（完整說明見 [openship.yaml 設定](../configuration/)）：
+打開 `navetta.yaml`，至少改這幾個欄位（完整說明見 [navetta.yaml 設定](../configuration/)）：
 
 ```yaml
 app:
@@ -35,10 +36,10 @@ app:
   icon: web/icons/Icon-512.png
 ```
 
-用 CLI 檢查（[下載 openship CLI](https://github.com/doraeyi/openship/releases)）：
+用 CLI 檢查（[下載 navetta CLI](https://github.com/doraeyi/navetta/releases)）：
 
 ```bash
-openship validate
+navetta validate
 ```
 
 它會檢查格式、圖示是否存在，以及 bundle id 是否跟原生專案一致。bundle id 不一致的話，SideStore 會把新版當成另一個 app，用戶永遠收不到更新。
@@ -48,7 +49,7 @@ openship validate
 1. repo 的 **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。
 2. 到 **Settings → Environments → github-pages → Deployment branches and tags**，按 **Add deployment branch or tag rule**，類型選 **Tag**，填 `v*`。
 
-GitHub 預設只允許預設分支（main 或 master）部署 Pages。OpenShip 是在推 tag 時部署，少了第 2 步，最後的「部署下載頁」會失敗，訊息是 tag 不允許部署到 `github-pages`。也可以用 GitHub CLI 一次設定：
+GitHub 預設只允許預設分支（main 或 master）部署 Pages。Navetta 是在推 tag 時部署，少了第 2 步，最後的「部署下載頁」會失敗，訊息是 tag 不允許部署到 `github-pages`。也可以用 GitHub CLI 一次設定：
 
 ```bash
 gh api -X POST repos/<帳號>/<repo>/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
@@ -86,7 +87,7 @@ git push origin main v1.0.0
 
 ## 想讓 iPhone 用戶不用自己的電腦
 
-改用[開發者簽名模式](../developer-signing/)：由你的電腦每週簽好，用戶在下載頁按一下就更新。再在 app 裡接上 [`openship_update` 套件](../in-app-update/)，app 會自己提醒用戶更新，用戶連下載頁都不用記。
+改用[開發者簽名模式](../developer-signing/)：由你的電腦每週簽好，用戶在下載頁按一下就更新。再在 app 裡接上 [`navetta_update` 套件](../in-app-update/)，app 會自己提醒用戶更新，用戶連下載頁都不用記。
 
 ## 每個 PR 都會檢查
 

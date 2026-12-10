@@ -1,20 +1,21 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Local iOS builds on Windows (experimental)
+description: 'An experimental way to build a Flutter iOS app on Windows and install it on an iPhone without waiting for the cloud.'
 ---
 
 > Experimental. The wrapped tools, xcross and xtool, change quickly. **Always ship releases through the cloud build.**
 
-`openship dev ios` builds and installs your app on a USB-connected iPhone without waiting for CI. OpenShip does not compile or sign anything itself; it calls an existing tool based on the project type:
+`navetta dev ios` builds and installs your app on a USB-connected iPhone without waiting for CI. Navetta does not compile or sign anything itself; it calls an existing tool based on the project type:
 
 | Project | Tool | Runs |
 | --- | --- | --- |
 | Flutter (`pubspec.yaml`) | [xcross](https://github.com/arxdeus/xcross) | natively on Windows |
 | SwiftPM (`Package.swift`) | [xtool](https://github.com/xtool-org/xtool) | through WSL |
 
-Run `openship doctor` first to see what is missing.
+Run `navetta doctor` first to see what is missing.
 
-**You provide the Apple SDK yourself.** OpenShip never downloads or bundles Apple files: download `Xcode.xip` with your Apple ID and hand it to the tool. Review the Xcode license before use.
+**You provide the Apple SDK yourself.** Navetta never downloads or bundles Apple files: download `Xcode.xip` with your Apple ID and hand it to the tool. Review the Xcode license before use.
 
 ## Flutter with xcross
 
@@ -25,9 +26,9 @@ xcross sdk install C:\Downloads\Xcode.xip
 ```
 
 ```bash
-openship dev ios             # build, install, launch with hot reload
-openship dev ios --release   # install a release build you can unplug
-openship dev ios --wifi      # iOS 17+, Developer Mode on
+navetta dev ios             # build, install, launch with hot reload
+navetta dev ios --release   # install a release build you can unplug
+navetta dev ios --wifi      # iOS 17+, Developer Mode on
 ```
 
 On iOS 17+, run `xcross tunnel` once in an **administrator** PowerShell before hot reload. `--release` over USB does not need it.
@@ -47,6 +48,6 @@ usbipd attach --wsl --busid <BUSID>
 Everything after `--` goes straight to xcross or xtool:
 
 ```bash
-openship dev ios -- --help
-openship dev ios --dry-run
+navetta dev ios -- --help
+navetta dev ios --dry-run
 ```

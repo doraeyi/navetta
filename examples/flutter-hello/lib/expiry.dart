@@ -44,7 +44,7 @@ Future<DateTime?> readSideloadExpiry() async {
 String? expiryMessage(DateTime? expiry, DateTime now, {int warnDays = 3}) {
   if (expiry == null) return null;
   final left = daysLeft(expiry, now);
-  const hint = '請讓 iPhone 跟裝了 OpenShip 的電腦連同一個 Wi‑Fi，或用 USB 線接上，就會自動續簽';
+  const hint = '請讓 iPhone 跟裝了 Navetta 的電腦連同一個 Wi‑Fi，或用 USB 線接上，就會自動續簽';
   if (left < 0) return '簽名已過期。$hint';
   if (left <= warnDays) {
     return left == 0 ? '簽名今天到期。$hint' : '簽名還剩 $left 天到期。$hint';

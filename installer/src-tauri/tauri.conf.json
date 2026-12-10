@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OpenShip Installer",
+  "productName": "Navetta",
   "identifier": "dev.openship.installer",
   "build": {
     "frontendDist": "../src"
@@ -9,7 +9,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "OpenShip",
+        "title": "Navetta",
         "visible": false,
         "width": 760,
         "height": 640,
@@ -48,7 +48,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBGRjIyODZBQjM5MjE1MjAKUldRZ0ZaS3phaWp5RDh3R2c3aDUvbjdub1NzM2pGWkkySnd6M09vMFAyeEJDdUs1T3haREMwV1MK",
       "endpoints": [
-        "https://github.com/doraeyi/openship/releases/latest/download/latest.json"
+        "https://github.com/doraeyi/navetta/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

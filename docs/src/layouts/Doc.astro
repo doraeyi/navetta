@@ -7,29 +7,75 @@ const lang = path.includes('/en/') ? 'en' : 'zh-TW';
 
 const nav = {
   'zh-TW': [
-    ['開始', [['', '首頁'], ['dev/getting-started/', '開發者：第一次發布'], ['dev/android-signing/', 'Android 簽名'], ['dev/developer-signing/', '開發者簽名模式'], ['dev/in-app-update/', 'App 內更新提醒'], ['dev/configuration/', 'openship.yaml 設定'], ['dev/local-ios/', 'Windows 本機開發（實驗性）']]],
+    ['開始', [['', '首頁'], ['dev/getting-started/', '開發者：第一次發布'], ['dev/android-signing/', 'Android 簽名'], ['dev/developer-signing/', '開發者簽名模式'], ['dev/in-app-update/', 'App 內更新提醒'], ['dev/configuration/', 'navetta.yaml 設定'], ['dev/local-ios/', 'Windows 本機開發（實驗性）']]],
     ['iPhone 用戶', [['user/install-sidestore/', '安裝 app'], ['user/auto-refresh/', '自動續簽'], ['user/troubleshooting/', '常見問題']]],
     ['Android 用戶', [['user/android/', '安裝 APK']]],
   ],
   en: [
-    ['Start', [['', 'Home'], ['dev/getting-started/', 'Developers: first release'], ['dev/android-signing/', 'Android signing'], ['dev/developer-signing/', 'Developer signing'], ['dev/in-app-update/', 'In-app update prompts'], ['dev/configuration/', 'openship.yaml'], ['dev/local-ios/', 'Local iOS builds on Windows (experimental)']]],
+    ['Start', [['', 'Home'], ['dev/getting-started/', 'Developers: first release'], ['dev/android-signing/', 'Android signing'], ['dev/developer-signing/', 'Developer signing'], ['dev/in-app-update/', 'In-app update prompts'], ['dev/configuration/', 'navetta.yaml'], ['dev/local-ios/', 'Local iOS builds on Windows (experimental)']]],
     ['iPhone users', [['user/install-sidestore/', 'Install the app'], ['user/auto-refresh/', 'Automatic re-signing'], ['user/troubleshooting/', 'Troubleshooting']]],
     ['Android users', [['user/android/', 'Install the APK']]],
   ],
 };
 const other = lang === 'en' ? path.replace('/en/', '/zh-TW/') : path.replace('/zh-TW/', '/en/');
+
+// 搜尋引擎與分享預覽用的資訊
+const site = Astro.site ?? new URL('https://doraeyi.github.io');
+const abs = (p: string) => new URL(p, site).href;
+const zhPath = lang === 'en' ? other : path;
+const enPath = lang === 'en' ? path : other;
+const title = frontmatter.seoTitle ?? `${frontmatter.title} · Navetta`;
+const description = frontmatter.description ?? frontmatter.title;
+const image = abs(`${base}/icon.png`);
+const verification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
+const jsonLd = frontmatter.home
+  ? JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'Navetta',
+      alternateName: 'OpenShip',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Windows, macOS, Linux',
+      description,
+      url: abs(path),
+      image,
+      downloadUrl: 'https://github.com/doraeyi/navetta/releases/latest',
+      codeRepository: 'https://github.com/doraeyi/navetta',
+      license: 'https://www.apache.org/licenses/LICENSE-2.0',
+      inLanguage: lang,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    })
+  : null;
 ---
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{frontmatter.title} · OpenShip</title>
-    <meta name="description" content={frontmatter.description ?? frontmatter.title} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={abs(path)} />
+    <link rel="alternate" hreflang="zh-TW" href={abs(zhPath)} />
+    <link rel="alternate" hreflang="en" href={abs(enPath)} />
+    <link rel="alternate" hreflang="x-default" href={abs(enPath)} />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="sitemap" href={`${base}/sitemap.xml`} />
+    <meta name="theme-color" content="#2f6bf0" />
+    <meta property="og:type" content={frontmatter.home ? 'website' : 'article'} />
+    <meta property="og:site_name" content="Navetta" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={abs(path)} />
+    <meta property="og:image" content={image} />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_TW'} />
+    <meta property="og:locale:alternate" content={lang === 'en' ? 'zh_TW' : 'en_US'} />
+    <meta name="twitter:card" content="summary" />
+    {verification && <meta name="google-site-verification" content={verification} />}
+    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
   </head>
   <body>
     <aside>
-      <a class="brand" href={`${base}/${lang}/`}>OpenShip</a>
+      <a class="brand" href={`${base}/${lang}/`}>Navetta</a>
       {nav[lang].map(([group, items]) => (
         <nav>
           <h2>{group}</h2>

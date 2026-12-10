@@ -1,13 +1,13 @@
 [package]
-name = "openship-installer"
-description = "OpenShip 安裝精靈：把 app 裝進 iPhone，到期前自動續簽"
+name = "navetta-installer"
+description = "Navetta 安裝精靈：把 app 裝進 iPhone，到期前自動續簽"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [lib]
-name = "openship_installer_lib"
+name = "navetta_installer_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -19,7 +19,7 @@ futures = "0.3"
 idevice = { version = "0.1.68", features = ["usbmuxd", "house_arrest", "afc", "core_device_proxy", "remote_pairing", "tcp", "tunnel_tcp_stack", "xpc", "rsd", "pair", "amfi", "installation_proxy"] }
 isideload = { version = "0.6.0", features = ["fs-storage"] }
 keyring = { version = "3.6.3", features = ["windows-native", "apple-native", "linux-native-sync-persistent"] }
-openship-core = { version = "0.3.4", path = "../../crates/openship-core" }
+navetta-core = { version = "0.4.0", path = "../../crates/navetta-core" }
 plist = "1.10"
 reqwest = "0.13.5"
 rootcause = "0.13"

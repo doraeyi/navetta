@@ -1,4 +1,4 @@
-// 產生 OpenShip 圖示（512×512 PNG）：藍色圓角方塊上一個白色向上箭頭，代表「發布」。
+// 產生 Navetta 圖示（512×512 PNG）：藍色圓角方塊上一個白色向上箭頭，代表「發布」。
 // 不依賴任何套件，直接寫 PNG。用法：node make-icon.mjs <輸出檔>
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';

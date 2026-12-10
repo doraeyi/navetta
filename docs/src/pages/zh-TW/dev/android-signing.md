@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Android 簽名
+description: '產生 Android keystore 並設定成 GitHub Secrets，讓 Navetta 用你的正式金鑰簽 APK。金鑰只放在你自己的 repo，不經過第三方。'
 ---
 
 Android 只接受同一把 key 簽名的新版本覆蓋安裝。**這把 key 一旦用來發布就不能換**，遺失了用戶就只能移除舊版重裝，請備份好。

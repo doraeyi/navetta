@@ -1,13 +1,14 @@
 ---
 layout: ../../../layouts/Doc.astro
-title: openship.yaml reference
+title: navetta.yaml reference
+description: 'Every field in navetta.yaml: app name, bundle id, platforms to release, download page language, and iOS developer signing.'
 ---
 
-`openship.yaml` lives at the repository root. The workflow, the SideStore source and the download page all read it. Unknown keys are rejected by `openship validate` instead of being silently ignored.
+`navetta.yaml` lives at the repository root. The workflow, the SideStore source and the download page all read it. Unknown keys are rejected by `navetta validate` instead of being silently ignored.
 
 ```yaml
 app:
-  name: Hello OpenShip            # required
+  name: Hello Navetta            # required
   bundle_id: dev.example.hello    # required, iOS bundle id
   android_package: dev.example.hello  # optional, defaults to bundle_id
   developer: Your Name            # required
@@ -22,7 +23,7 @@ app:
 platforms: [android, ios, web]
 
 source:
-  name: Hello OpenShip            # optional
+  name: Hello Navetta            # optional
   identifier: dev.example.hello.source  # optional; never change after publishing
 
 site:
@@ -37,7 +38,7 @@ android:
 
 ## Notes
 
-- **Bundle ids must match the native projects.** `openship validate` compares them with `ios/Runner.xcodeproj` and `android/app/build.gradle(.kts)`.
+- **Bundle ids must match the native projects.** `navetta validate` compares them with `ios/Runner.xcodeproj` and `android/app/build.gradle(.kts)`.
 - **Android package names** may only contain letters, digits and underscores, with each segment starting with a letter. If your iOS bundle id contains `-`, set `android_package`.
 - **Never change `source.identifier` after publishing.** The CLI refuses to generate `apps.json` if it changes.
 - **One APK per architecture.** With `android.split_per_abi: true` you get one APK for each CPU architecture (arm64-v8a, armeabi-v7a, x86_64), each about a third of the single APK, which matters most for apps with native libraries such as ML Kit. The main download button uses arm64-v8a and the others are listed under "Other architectures". All three share one versionCode, so users can update from any of them.
@@ -46,8 +47,8 @@ android:
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `openship-ref` | `v0` | OpenShip version; keep it equal to the `@` in `uses:` |
+| `navetta-ref` | `v0` | Navetta version; keep it equal to the `@` in `uses:` |
 | `flutter-version` | empty (latest stable) | Pin Flutter, e.g. `3.44.4` |
 | `site-url` | empty | Custom domain for the download page |
-| `app-dir` | `.` | Folder containing `openship.yaml` |
+| `app-dir` | `.` | Folder containing `navetta.yaml` |
 | `publish` | `true` | `false` builds without publishing |

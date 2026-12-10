@@ -1,11 +1,12 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: App 內更新提醒（Flutter）
+description: '用 navetta_update Flutter 套件在 App 裡提醒更新：簽名快到期或有新版時顯示卡片，使用者按一下就直接安裝 iOS 更新。'
 ---
 
 用[開發者簽名模式](../developer-signing/)發佈時，用戶每 7 天要回下載頁按一次「直接安裝／更新」。很容易忘記，忘了 app 就打不開。
 
-`openship_update` 是一個 Flutter 套件，接進你的 app 後：
+`navetta_update` 是一個 Flutter 套件，接進你的 app 後：
 
 - 簽名站重簽好或發布新版時，app 裡會跳出一張卡片，用戶按 **「更新」** 就會直接跳出 iOS 的安裝視窗，不用再開下載頁，資料會保留。
 - 可以排一則本機通知，在簽名到期前一天提醒用戶打開 app。
@@ -24,35 +25,35 @@ title: App 內更新提醒（Flutter）
 ## 1. 加入套件
 
 ```sh
-flutter pub add openship_update
+flutter pub add navetta_update
 ```
 
-套件在 [pub.dev](https://pub.dev/packages/openship_update)。想跟著 OpenShip 的最新程式碼，也可以直接從 GitHub 取：
+套件在 [pub.dev](https://pub.dev/packages/navetta_update)。想跟著 Navetta 的最新程式碼，也可以直接從 GitHub 取：
 
 ```yaml
 dependencies:
-  openship_update:
+  navetta_update:
     git:
-      url: https://github.com/doraeyi/openship.git
-      path: packages/openship_update
+      url: https://github.com/doraeyi/navetta.git
+      path: packages/navetta_update
 ```
 
-用 OpenShip 發版時，如果有開開發者簽名、app 卻還沒接這個套件，發布紀錄會出現一則提示，接上之後就不會再出現。
+用 Navetta 發版時，如果有開開發者簽名、app 卻還沒接這個套件，發布紀錄會出現一則提示，接上之後就不會再出現。
 
 ## 2. 放上提示卡片
 
-把 `OpenShipUpdateBanner` 放在會一直顯示的畫面上，例如主框架。它會在 app 打開時和從背景回來時各檢查一次，沒有更新就不佔空間：
+把 `NavettaUpdateBanner` 放在會一直顯示的畫面上，例如主框架。它會在 app 打開時和從背景回來時各檢查一次，沒有更新就不佔空間：
 
 ```dart
-import 'package:openship_update/openship_update.dart';
+import 'package:navetta_update/navetta_update.dart';
 
 Stack(
   children: [
     page,
     Positioned(
       left: 16, right: 16, bottom: 100,
-      child: OpenShipUpdateBanner(
-        pageUrl: 'https://you.github.io/your-app/',  // OpenShip 產生的下載頁
+      child: NavettaUpdateBanner(
+        pageUrl: 'https://you.github.io/your-app/',  // Navetta 產生的下載頁
       ),
     ),
   ],
@@ -62,10 +63,10 @@ Stack(
 卡片的文字在中文介面是繁體中文，其他語言是英文。想用自己的樣式，傳入 `builder`：
 
 ```dart
-OpenShipUpdateBanner(
+NavettaUpdateBanner(
   pageUrl: '...',
   builder: (context, status, install, dismiss) => MyBanner(
-    text: status.kind == OpenShipUpdateKind.newVersion ? '有新版 ${status.newVersion}' : '更新簽名',
+    text: status.kind == NavettaUpdateKind.newVersion ? '有新版 ${status.newVersion}' : '更新簽名',
     onTap: install,
   ),
 )
@@ -76,7 +77,7 @@ OpenShipUpdateBanner(
 免費簽名不能用 Apple 的推播，但本機通知可以。`onStatus` 每次檢查完都會呼叫，`status.expiresAt` 是這支手機上簽名的到期時間。可以用 [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications) 排一則通知：
 
 ```dart
-OpenShipUpdateBanner(
+NavettaUpdateBanner(
   pageUrl: '...',
   onStatus: (status) {
     final at = status.remindAt;  // 到期前一天，這時簽名站已經重簽好
@@ -100,9 +101,9 @@ OpenShipUpdateBanner(
 ## 不用卡片，自己處理
 
 ```dart
-final status = await OpenShipUpdate.check(pageUrl: 'https://you.github.io/your-app/');
+final status = await NavettaUpdate.check(pageUrl: 'https://you.github.io/your-app/');
 if (status.canInstall) {
-  await OpenShipUpdate.install(status);  // 跳出 iOS 的「要安裝嗎？」
+  await NavettaUpdate.install(status);  // 跳出 iOS 的「要安裝嗎？」
 }
 ```
 
@@ -117,5 +118,5 @@ if (status.canInstall) {
 
 ## 注意
 
-- 簽名站要是 OpenShip **0.3.4 以後**才會上傳 `signed.json`。舊版簽名站時，套件改用 `signing.json` 的版本號和到期日推斷，一樣能用，只是比較不精準。
+- 簽名站要是 Navetta **0.3.4 以後**才會上傳 `signed.json`。舊版簽名站時，套件改用 `signing.json` 的版本號和到期日推斷，一樣能用，只是比較不精準。
 - 按「更新」會覆蓋安裝，資料保留。用戶要是把 app 刪掉，就得再接線裝一次。

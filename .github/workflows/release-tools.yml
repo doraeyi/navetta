@@ -1,4 +1,4 @@
-# 發布 OpenShip 本身：推 v* tag 時編出各平台的 CLI 與 Windows 安裝精靈，
+# 發布 Navetta 本身：推 v* tag 時編出各平台的 CLI 與 Windows 安裝精靈，
 # 上傳到 GitHub Release。使用者的 workflow 會優先下載這裡的 CLI，省下編譯時間。
 # 主要版本另外維護一個移動 tag（例如 v0），讓使用者寫 @v0 就能拿到同一主版的最新修正。
 name: Release tools
@@ -41,16 +41,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - run: cargo build --release --locked -p openship --target ${{ matrix.target }}
+      - run: cargo build --release --locked -p navetta --target ${{ matrix.target }}
       - name: 打包
         shell: bash
         run: |
           mkdir -p dist
           cd target/${{ matrix.target }}/release
           if [[ "${{ matrix.ext }}" == zip ]]; then
-            7z a "$GITHUB_WORKSPACE/dist/openship-${{ matrix.target }}.zip" openship.exe
+            7z a "$GITHUB_WORKSPACE/dist/navetta-${{ matrix.target }}.zip" navetta.exe
           else
-            tar -czf "$GITHUB_WORKSPACE/dist/openship-${{ matrix.target }}.tar.gz" openship
+            tar -czf "$GITHUB_WORKSPACE/dist/navetta-${{ matrix.target }}.tar.gz" navetta
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -72,7 +72,7 @@ jobs:
       - run: npm run tauri build
         working-directory: installer
         env:
-          # 用來簽自動更新檔，已安裝的精靈會用內建公鑰驗證，確認更新真的是 OpenShip 發的
+          # 用來簽自動更新檔，已安裝的精靈會用內建公鑰驗證，確認更新真的是 Navetta 發的
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - name: 產生自動更新用的 latest.json
@@ -114,7 +114,7 @@ jobs:
           # 安裝精靈的檔案下載下來會帶著 msi/、nsis/ 子資料夾，只上傳檔案本身
           mapfile -t files < <(find dist -type f)
           printf '%s\n' "${files[@]}"
-          gh release create "$GITHUB_REF_NAME" "${files[@]}" --generate-notes --title "OpenShip $GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --generate-notes --title "Navetta $GITHUB_REF_NAME"
       - name: 更新主版本 tag（例如 v0）
         run: |
           major="${GITHUB_REF_NAME%%.*}"

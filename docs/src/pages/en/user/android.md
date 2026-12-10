@@ -1,6 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Install the APK on Android
+description: 'Install and update the APK from the download page on Android, and what to do about "unverified developer" or package conflict messages.'
 ---
 
 1. Tap **Download APK** on the app's download page.

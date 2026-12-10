@@ -148,6 +148,7 @@ function lifeLine(expiresAt, now) {
 
 // ───── 頁面切換 ─────
 
+// localStorage 的鍵沿用改名前的 openship. 前綴，升級後原本的設定才會保留。
 const devToolsOn = () => {
   const pref = localStorage.getItem('openship.devtools');
   return pref === null ? Boolean(state.station?.configured) : pref === '1';
@@ -792,7 +793,7 @@ $('#devmode-reveal').addEventListener('click', async () => {
   }
 });
 
-// ───── OpenShip 自己的更新 ─────
+// ───── Navetta 自己的更新 ─────
 
 function renderUpdate() {
   const info = state.update;
@@ -825,7 +826,7 @@ async function installUpdate() {
   $('#update-check').disabled = true;
   $('#update-status').textContent = t('update.preparing');
   try {
-    // 成功的話 OpenShip 會關閉並重新開啟，不會回到這裡
+    // 成功的話 Navetta 會關閉並重新開啟，不會回到這裡
     await invoke('install_update');
   } catch (e) {
     $('#update-status').textContent = errorText(e);
@@ -859,7 +860,7 @@ function renderStationPage() {
   if (state.page === 'station-settings') renderStationSettings();
 }
 
-/** 缺 Team ID 時，主要動作是把要貼進 openship.yaml 的設定複製起來。 */
+/** 缺 Team ID 時，主要動作是把要貼進 navetta.yaml 的設定複製起來。 */
 function copyTeam(team) {
   const b = button(t('station.copy'), 'primary', async () => {
     try {
@@ -1137,28 +1138,28 @@ document.querySelectorAll('[data-link]').forEach((btn) => {
 
 // ───── Rust 端的事件 ─────
 
-listen('openship://two-factor', showTwoFactor);
-listen('openship://max-certs', showCerts);
-listen('openship://update-progress', (p) => {
+listen('navetta://two-factor', showTwoFactor);
+listen('navetta://max-certs', showCerts);
+listen('navetta://update-progress', (p) => {
   $('#update-status').textContent = updateProgressText(p.downloaded, p.total);
 });
-listen('openship://install-progress', (p) => {
+listen('navetta://install-progress', (p) => {
   state.installStep = p.step;
   state.installPercent = p.percent ?? null;
   renderInstall();
 });
-listen('openship://station-progress', (s) => {
+listen('navetta://station-progress', (s) => {
   state.stationStep = s;
   renderStationProgress();
 });
-listen('openship://station-usb-progress', (p) => {
+listen('navetta://station-usb-progress', (p) => {
   state.usbPercent = p?.percent ?? null;
   renderStationProgress();
 });
-listen('openship://station-changed', () => {
+listen('navetta://station-changed', () => {
   if (!state.stationBusy) loadStation();
 });
-listen('openship://apps-changed', async () => {
+listen('navetta://apps-changed', async () => {
   await loadManaged();
   renderNav();
   if (state.page === 'apps') renderApps();

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    openship_installer_lib::run()
+    navetta_installer_lib::run()
 }

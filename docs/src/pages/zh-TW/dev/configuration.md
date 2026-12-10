@@ -1,13 +1,14 @@
 ---
 layout: ../../../layouts/Doc.astro
-title: openship.yaml 設定
+title: navetta.yaml 設定
+description: 'navetta.yaml 每個欄位的說明：App 名稱、bundle id、要發布的平台、下載頁語言，以及 iOS 開發者簽名設定。'
 ---
 
-`openship.yaml` 放在 repo 根目錄，是 workflow、SideStore 來源與下載頁共用的唯一設定檔。寫錯欄位名稱時 `openship validate` 會直接報錯，不會默默忽略。
+`navetta.yaml` 放在 repo 根目錄，是 workflow、SideStore 來源與下載頁共用的唯一設定檔。寫錯欄位名稱時 `navetta validate` 會直接報錯，不會默默忽略。
 
 ```yaml
 app:
-  name: Hello OpenShip            # 必填，app 名稱
+  name: Hello Navetta            # 必填，app 名稱
   bundle_id: dev.example.hello    # 必填，iOS bundle id
   android_package: dev.example.hello  # 選填，預設等於 bundle_id
   developer: Your Name            # 必填
@@ -23,7 +24,7 @@ app:
 platforms: [android, ios, web]    # 要發布的平台
 
 source:
-  name: Hello OpenShip            # 選填，SideStore 裡的來源名稱
+  name: Hello Navetta            # 選填，SideStore 裡的來源名稱
   identifier: dev.example.hello.source  # 選填；發布後不要再改
 
 site:
@@ -38,7 +39,7 @@ android:
 
 ## 注意事項
 
-- **bundle id 與原生專案一致**：`openship validate` 會比對 `ios/Runner.xcodeproj` 與 `android/app/build.gradle(.kts)`。
+- **bundle id 與原生專案一致**：`navetta validate` 會比對 `ios/Runner.xcodeproj` 與 `android/app/build.gradle(.kts)`。
 - **Android 套件名稱**：每段要以英文字母開頭，只能有英數與底線。iOS 的 bundle id 可以有 `-`，Android 不行，這時請另外填 `android_package`。
 - **source.identifier 發布後不要改**：SideStore 用它辨識來源，改了用戶要重新加入。CLI 偵測到改動會拒絕產生 `apps.json`。
 - **依架構分開打包 APK**：`android.split_per_abi: true` 時，每種 CPU 架構（arm64-v8a、armeabi-v7a、x86_64）各出一個 APK，每個大約是單一 APK 的三分之一，app 用到原生程式庫（例如 ML Kit）時差別特別大。下載頁的主要按鈕給 arm64-v8a，其他架構列在「其他架構」裡。三個 APK 的 versionCode 相同，用戶從任一個升級都可以。
@@ -50,8 +51,8 @@ android:
 
 | 參數 | 預設 | 說明 |
 | --- | --- | --- |
-| `openship-ref` | `v0` | OpenShip 版本，要跟 `uses:` 的 `@` 一致 |
+| `navetta-ref` | `v0` | Navetta 版本，要跟 `uses:` 的 `@` 一致 |
 | `flutter-version` | 空（最新 stable） | 固定 Flutter 版本，例如 `3.44.4` |
 | `site-url` | 空 | 下載頁用自訂網域時填 |
-| `app-dir` | `.` | `openship.yaml` 不在根目錄時填 |
+| `app-dir` | `.` | `navetta.yaml` 不在根目錄時填 |
 | `publish` | `true` | `false` 只編譯不發布 |

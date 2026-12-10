@@ -1,4 +1,4 @@
-# OpenShip 可重用 workflow：一次產出 Android APK、未簽名 IPA、PWA，
+# Navetta 可重用 workflow：一次產出 Android APK、未簽名 IPA、PWA，
 # 上傳 GitHub Release、產生 SideStore source 與下載頁，部署到 GitHub Pages。
 #
 # 使用者 repo 只要寫：
@@ -12,21 +12,30 @@
 #     id-token: write
 #   jobs:
 #     release:
-#       uses: doraeyi/openship/.github/workflows/release.yml@v0
+#       uses: doraeyi/navetta/.github/workflows/release.yml@v0
 #       secrets: inherit
-name: OpenShip release
+name: Navetta release
 
 on:
   workflow_call:
     inputs:
-      openship-repo:
-        description: 提供 CLI 與下載頁範本的 OpenShip repo
+      navetta-repo:
+        description: 提供 CLI 與下載頁範本的 Navetta repo
         type: string
-        default: doraeyi/openship
-      openship-ref:
-        description: OpenShip 的版本（tag 或分支），要跟 uses 後面的 @ 一致
+        default: doraeyi/navetta
+      navetta-ref:
+        description: Navetta 的版本（tag 或分支），要跟 uses 後面的 @ 一致
         type: string
         default: v0
+      # 改名前的輸入名稱，舊的 workflow 不用改也能跑
+      openship-repo:
+        description: 舊名稱，同 navetta-repo
+        type: string
+        default: ""
+      openship-ref:
+        description: 舊名稱，同 navetta-ref
+        type: string
+        default: ""
       flutter-channel:
         type: string
         default: stable
@@ -43,7 +52,7 @@ on:
         type: boolean
         default: true
       app-dir:
-        description: openship.yaml 所在的資料夾（相對於 repo 根目錄）
+        description: navetta.yaml 所在的資料夾（相對於 repo 根目錄）
         type: string
         default: "."
     secrets:
@@ -62,7 +71,9 @@ on:
         value: ${{ jobs.prepare.outputs.site_url }}
 
 env:
-  OPENSHIP_DIR: .openship
+  NAVETTA_DIR: .navetta
+  NAVETTA_REPO: ${{ inputs.openship-repo || inputs.navetta-repo }}
+  NAVETTA_REF: ${{ inputs.openship-ref || inputs.navetta-ref }}
 
 jobs:
   prepare:
@@ -83,17 +94,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.openship-repo }}
-          ref: ${{ inputs.openship-ref }}
-          path: ${{ env.OPENSHIP_DIR }}
-      - name: 準備 openship CLI
+          repository: ${{ env.NAVETTA_REPO }}
+          ref: ${{ env.NAVETTA_REF }}
+          path: ${{ env.NAVETTA_DIR }}
+      - name: 準備 navetta CLI
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
-      - name: 檢查 openship.yaml
+        run: bash "$NAVETTA_DIR/scripts/install-cli.sh" "$NAVETTA_DIR" "${{ env.NAVETTA_REPO }}" "${{ env.NAVETTA_REF }}"
+      - name: 檢查 navetta.yaml
         id: validate
         working-directory: ${{ inputs.app-dir }}
-        run: openship validate
+        run: navetta validate
       - name: 決定版本 tag
         id: tag
         run: |
@@ -127,10 +138,10 @@ jobs:
         run: |
           build_flag=()
           [[ -n "${{ steps.tag.outputs.build }}" ]] && build_flag=(--build "${{ steps.tag.outputs.build }}")
-          openship version --tag "${{ steps.tag.outputs.tag }}" "${build_flag[@]}"
+          navetta version --tag "${{ steps.tag.outputs.tag }}" "${build_flag[@]}"
       - name: 算出下載頁網址
         id: paths
-        run: bash "$OPENSHIP_DIR/scripts/site-paths.sh" "$GITHUB_REPOSITORY" "${{ inputs.site-url }}"
+        run: bash "$NAVETTA_DIR/scripts/site-paths.sh" "$GITHUB_REPOSITORY" "${{ inputs.site-url }}"
 
   build-android:
     name: 編譯 Android APK
@@ -144,9 +155,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.openship-repo }}
-          ref: ${{ inputs.openship-ref }}
-          path: ${{ inputs.app-dir }}/${{ env.OPENSHIP_DIR }}
+          repository: ${{ env.NAVETTA_REPO }}
+          ref: ${{ env.NAVETTA_REF }}
+          path: ${{ inputs.app-dir }}/${{ env.NAVETTA_DIR }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -156,16 +167,16 @@ jobs:
           channel: ${{ inputs.flutter-channel }}
           flutter-version: ${{ inputs.flutter-version }}
           cache: true
-      - name: 準備 openship CLI
+      - name: 準備 navetta CLI
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+        run: bash "$NAVETTA_DIR/scripts/install-cli.sh" "$NAVETTA_DIR" "${{ env.NAVETTA_REPO }}" "${{ env.NAVETTA_REF }}"
       - name: 同步版本號
-        run: openship version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
+        run: navetta version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
       - name: flutter build apk
         working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
         run: |
-          # openship.yaml 的 android.split_per_abi: true 時，每種 CPU 架構各打包一個 APK
+          # navetta.yaml 的 android.split_per_abi: true 時，每種 CPU 架構各打包一個 APK
           if [[ "${{ needs.prepare.outputs.android_split }}" == "true" ]]; then
             flutter build apk --release --split-per-abi
           else
@@ -192,7 +203,7 @@ jobs:
             cp "$src/app-release.apk" "$out/$name.apk"
           fi
           for apk in "$out"/*.apk; do
-            bash "$OPENSHIP_DIR/scripts/sign-apk.sh" "$apk"
+            bash "$NAVETTA_DIR/scripts/sign-apk.sh" "$apk"
           done
           ls -l "$out"
       - uses: actions/upload-artifact@v4
@@ -213,20 +224,20 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.openship-repo }}
-          ref: ${{ inputs.openship-ref }}
-          path: ${{ inputs.app-dir }}/${{ env.OPENSHIP_DIR }}
+          repository: ${{ env.NAVETTA_REPO }}
+          ref: ${{ env.NAVETTA_REF }}
+          path: ${{ inputs.app-dir }}/${{ env.NAVETTA_DIR }}
       - uses: subosito/flutter-action@v2
         with:
           channel: ${{ inputs.flutter-channel }}
           flutter-version: ${{ inputs.flutter-version }}
           cache: true
-      - name: 準備 openship CLI
+      - name: 準備 navetta CLI
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+        run: bash "$NAVETTA_DIR/scripts/install-cli.sh" "$NAVETTA_DIR" "${{ env.NAVETTA_REPO }}" "${{ env.NAVETTA_REF }}"
       - name: 同步版本號
-        run: openship version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
+        run: navetta version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
       - name: flutter build ios --no-codesign
         working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
         run: flutter build ios --release --no-codesign
@@ -256,20 +267,20 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.openship-repo }}
-          ref: ${{ inputs.openship-ref }}
-          path: ${{ inputs.app-dir }}/${{ env.OPENSHIP_DIR }}
+          repository: ${{ env.NAVETTA_REPO }}
+          ref: ${{ env.NAVETTA_REF }}
+          path: ${{ inputs.app-dir }}/${{ env.NAVETTA_DIR }}
       - uses: subosito/flutter-action@v2
         with:
           channel: ${{ inputs.flutter-channel }}
           flutter-version: ${{ inputs.flutter-version }}
           cache: true
-      - name: 準備 openship CLI
+      - name: 準備 navetta CLI
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+        run: bash "$NAVETTA_DIR/scripts/install-cli.sh" "$NAVETTA_DIR" "${{ env.NAVETTA_REPO }}" "${{ env.NAVETTA_REF }}"
       - name: 同步版本號
-        run: openship version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
+        run: navetta version --tag "${{ needs.prepare.outputs.tag }}" --build "${{ needs.prepare.outputs.build }}" --sync
       - name: flutter build web
         working-directory: ${{ inputs.app-dir }}/${{ needs.prepare.outputs.project_dir }}
         # PWA 放在下載頁的 app/ 底下
@@ -302,11 +313,11 @@ jobs:
           fetch-depth: 0
       - uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.openship-repo }}
-          ref: ${{ inputs.openship-ref }}
-          path: ${{ env.OPENSHIP_DIR }}
-      - name: 準備 openship CLI
-        run: bash "$OPENSHIP_DIR/scripts/install-cli.sh" "$OPENSHIP_DIR" "${{ inputs.openship-repo }}" "${{ inputs.openship-ref }}"
+          repository: ${{ env.NAVETTA_REPO }}
+          ref: ${{ env.NAVETTA_REF }}
+          path: ${{ env.NAVETTA_DIR }}
+      - name: 準備 navetta CLI
+        run: bash "$NAVETTA_DIR/scripts/install-cli.sh" "$NAVETTA_DIR" "${{ env.NAVETTA_REPO }}" "${{ env.NAVETTA_REF }}"
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/artifacts
@@ -359,7 +370,7 @@ jobs:
           # 沿用線上那份，保留歷史版本；第一次發布時抓不到是正常的
           curl -fsSL "$SITE_URL/apps.json" -o "$RUNNER_TEMP/previous.json" || rm -f "$RUNNER_TEMP/previous.json"
           cd "${{ inputs.app-dir }}"
-          openship source \
+          navetta source \
             --version "$VERSION" \
             --build "${{ needs.prepare.outputs.build }}" \
             --ipa "${{ steps.files.outputs.ipa }}" \
@@ -381,19 +392,19 @@ jobs:
           args+=("${apk_args[@]}")
           [[ -n "${{ steps.files.outputs.ipa_url }}" ]] && args+=(--ipa-url "${{ steps.files.outputs.ipa_url }}")
           [[ -f "$RUNNER_TEMP/site/apps.json" ]] && args+=(--source "$RUNNER_TEMP/site/apps.json")
-          openship site "${args[@]}"
+          navetta site "${args[@]}"
 
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: ${{ env.OPENSHIP_DIR }}/site-template/package-lock.json
+          cache-dependency-path: ${{ env.NAVETTA_DIR }}/site-template/package-lock.json
       - name: 編譯下載頁
-        working-directory: ${{ env.OPENSHIP_DIR }}/site-template
+        working-directory: ${{ env.NAVETTA_DIR }}/site-template
         env:
-          OPENSHIP_SITE_JSON: ${{ runner.temp }}/site.json
-          OPENSHIP_SITE_URL: ${{ needs.prepare.outputs.site_url }}
-          OPENSHIP_BASE: ${{ needs.prepare.outputs.prefix }}
+          NAVETTA_SITE_JSON: ${{ runner.temp }}/site.json
+          NAVETTA_SITE_URL: ${{ needs.prepare.outputs.site_url }}
+          NAVETTA_BASE: ${{ needs.prepare.outputs.prefix }}
         run: |
           npm ci
           npm run build

@@ -1,0 +1,36 @@
+name: navetta_update
+description: >-
+  In-app update prompts for iOS apps shipped with Navetta developer signing:
+  remind users before the free signature expires and install updates with one tap.
+version: 0.1.0
+homepage: https://doraeyi.github.io/navetta/en/dev/in-app-update/
+repository: https://github.com/doraeyi/navetta/tree/main/packages/navetta_update
+issue_tracker: https://github.com/doraeyi/navetta/issues
+topics:
+  - ios
+  - sideloading
+  - update
+  - ota
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+# 在 iOS 上才會做事；Android 上不做任何事，所以兩邊都能放進同一份程式碼
+platforms:
+  android:
+  ios:
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  package_info_plus: ">=8.0.0 <10.0.0"
+  url_launcher: ^6.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_lints: ^4.0.0
