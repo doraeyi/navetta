@@ -17,7 +17,7 @@ With AI, building an app takes days. What slows you down is everything after: si
 
 No Mac, and no $99 a year to Apple.
 
-> **About the name**: a navetta is an Italian shuttle boat. In Venice nobody needs to sail their own boat: the shuttle carries people and goods across, on time, every day. You build the app; Navetta delivers every version to your users, on time.
+> **About the name**: Navetta (na-VET-ta) is Italian for a shuttle boat, and also for the shuttle that runs back and forth on a loom. In Venice nobody needs to sail their own boat: the shuttle carries people and goods across, on time, every day. You build the app; Navetta delivers every version to your users on time, and comes back every 7 days to re-sign it.
 
 ## Signing keys and accounts stay on your PC
 

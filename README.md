@@ -31,7 +31,14 @@
 
 Navetta 把這一段整個接起來：從推一個 tag，到 App 出現在使用者的手機上，再到每週自動續簽和更新。
 
-> **為什麼叫 Navetta？** 在義大利文裡，navetta 是按時刻表來回的接駁船。在威尼斯，沒有人需要自己會開船，接駁船每天準時把人和貨送到對岸。Navetta 想做的就是這件事：你專心寫 App，它負責準時把每一版送到使用者手上。
+## 名字的由來
+
+**Navetta** 唸作「娜薇塔」（na-VET-ta），是義大利文，有兩個意思：
+
+- **接駁船**：在威尼斯，運河就是街道。沒有人需要自己會開船，水上接駁船照著時刻表，每天準時把人和貨送到對岸。
+- **織布機的梭子**：在經線之間來回穿梭，把一根根線織成一塊布。
+
+這兩個意思就是 Navetta 在做的事。你不用自己學會簽名、憑證、打包這一整套開船的本事，推一個 tag，Navetta 就照固定的航線把每一版送到 iPhone、Android 和瀏覽器上；之後每 7 天再來回一趟續簽，像梭子一樣在你和使用者之間來回，把兩邊接在一起。
 
 ## 為什麼用 Navetta
 
@@ -48,6 +55,7 @@ Navetta 把這一段整個接起來：從推一個 tag，到 App 出現在使用
 - **Android 簽名金鑰放在你自己 repo 的 GitHub Secrets**，只在你的 Actions 裡使用。
 - **安裝精靈的自動更新有數位簽章**，安裝前用內建公鑰驗證，確認真的是 Navetta 發的。
 - 不使用企業憑證、系統漏洞或越獄，只用 Apple 與 Google 允許的機制。
+- 不打包 Xcode、iOS SDK 或 Apple 韌體，也沒有集中式的商店：每個 App 由它的開發者負責，下載頁會連到原始碼與 commit。
 
 ### ✍️ iOS IPA 簽名，兩種方式任選
 
@@ -272,15 +280,6 @@ bash scripts/e2e-publish.sh                # 用假的 IPA 模擬連續發布兩
 安裝精靈的自動更新檔用 `TAURI_SIGNING_PRIVATE_KEY` 簽章，私鑰只放在 GitHub Secrets；本機執行 `npm run tauri build` 時要先設定這兩個環境變數（`TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`），平常開發用 `tauri dev` 不需要。
 
 發布 Navetta 本身：先改 `Cargo.toml` 的 `version`（`cli` 與 `installer` 引用 `navetta-core` 的版本也要一起改），再推同名的 tag（例如 `v0.2.0`）。CI 會檢查兩者是否一致，編譯各平台的 CLI 與安裝精靈，並更新 `v0` tag。
-
-## 原則
-
-Navetta 只使用 Apple 與 Google 允許的機制：
-
-- 不代理或轉送任何人的 Apple ID 帳號密碼：安裝精靈在用戶自己的電腦上直接向 Apple 登入，不經過任何 Navetta 伺服器。用戶勾選「記住帳號」時，密碼只存在他自己電腦的 Windows 認證管理員，用來自動續簽
-- 不使用企業憑證、系統漏洞或越獄
-- 不在 repo 或安裝程式中打包 Xcode、iOS SDK 或 Apple 韌體
-- 不提供集中式的商店：每個 app 由它的開發者負責，下載頁會顯示原始碼與 commit
 
 ## 致謝
 

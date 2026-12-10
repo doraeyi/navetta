@@ -31,7 +31,14 @@ With AI, one person can build an app in a few days. The hard part is everything 
 
 Navetta connects all of it, from pushing a tag, to the app on your users' phones, to re-signing and updating it every week.
 
-> **Why "Navetta"?** In Italian, a navetta is a shuttle boat that runs on a timetable. In Venice nobody needs to sail their own boat: the shuttle carries people and goods across, on time, every day. That's the job here: you build the app, and Navetta delivers every version to your users, on time.
+## About the name
+
+**Navetta** (na-VET-ta) is Italian, and it has two meanings:
+
+- **A shuttle boat.** In Venice the canals are the streets. Nobody needs to sail their own boat: water shuttles run on a timetable and carry people and goods across, on time, every day.
+- **A loom shuttle.** It passes back and forth between the threads and weaves them into cloth.
+
+Both describe what Navetta does. You don't have to learn signing, certificates and packaging yourself. Push a tag and Navetta carries each version along a fixed route to iPhone, Android and the browser, then comes back every 7 days to re-sign it, going back and forth between you and your users.
 
 ## Why Navetta
 
@@ -48,6 +55,7 @@ Signing is the most sensitive part of releasing an app. Navetta's rule is that *
 - **Android signing keys live in your repo's GitHub Secrets** and are used only in your own Actions runs.
 - **Installer updates are signed.** Each update is verified with a built-in public key before it installs.
 - No enterprise certificates, exploits or jailbreaks. Only mechanisms Apple and Google allow.
+- No Xcode, iOS SDK or Apple firmware bundled, and no central store: each app belongs to its developer, and the download page links to the source code and commit.
 
 ### ✍️ Sign iOS IPAs your way
 
@@ -272,15 +280,6 @@ Run the installer with `cd installer && npm run tauri dev`. After changing `inst
 The installer's update files are signed with `TAURI_SIGNING_PRIVATE_KEY`, and the private key lives only in GitHub Secrets. For a local `npm run tauri build`, set `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` first. `tauri dev` doesn't need them.
 
 To release Navetta itself, bump `version` in `Cargo.toml` (and the `navetta-core` version that `cli` and `installer` depend on), then push a matching tag such as `v0.2.0`. CI checks that they match, builds the CLI for every platform and the installer, and moves the `v0` tag.
-
-## Principles
-
-Navetta only uses mechanisms Apple and Google allow:
-
-- It never relays anyone's Apple ID credentials. The installer signs in to Apple directly from the user's own PC, without any Navetta server in between. If the user ticks "remember", the password is stored only in Windows Credential Manager on their PC and used only for re-signing.
-- No enterprise certificates, exploits or jailbreaks.
-- No Xcode, iOS SDK or Apple firmware bundled in the repo or the installer.
-- No central store. Each app belongs to its developer, and the download page links to the source code and commit.
 
 ## Acknowledgements
 
