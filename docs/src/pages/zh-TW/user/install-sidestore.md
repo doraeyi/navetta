@@ -14,7 +14,9 @@ description: '在 Windows 上用 Navetta 安裝精靈和自己的免費 Apple ID
 
 ## 安裝步驟
 
-到 [Navetta Releases](https://github.com/doraeyi/navetta/releases/latest) 下載 `Navetta Installer` 安裝檔，打開後照著六個步驟做。
+到 [Navetta Releases](https://github.com/doraeyi/navetta/releases/latest) 下載安裝檔 `Navetta_<版本>_x64-setup.exe`，打開後照著六個步驟做。
+
+> **看到「Windows 已保護您的電腦」？** 安裝檔目前沒有購買微軟的程式碼簽章憑證，第一次執行時 SmartScreen 會跳出這個警告。確認檔案是從上面的 GitHub Releases 下載的，按「其他資訊」→「仍要執行」即可。之後的自動更新有 Navetta 自己的數位簽章，安裝前會先驗證。
 
 1. **檢查電腦環境**：沒有 Apple 裝置服務的話，依提示從 Microsoft Store 安裝「Apple 裝置」app（或 iTunes）。
 2. **連接 iPhone**：接上 USB、解鎖手機，在「要信任這部電腦嗎？」按**信任**並輸入密碼。
@@ -24,6 +26,8 @@ description: '在 Windows 上用 Navetta 安裝精靈和自己的免費 Apple ID
 6. **手機上的設定**：開啟開發者模式、信任開發者，見下面說明。
 
 > **你的 Apple ID 密碼**只會從你的電腦直接送到 Apple 的登入伺服器，不經過 Navetta 的任何伺服器。勾選「記住帳號」時，密碼存在 Windows 的「認證管理員」，只用來在到期前自動續簽；不勾就不保存。
+>
+> **登入時用到的外部伺服器**：Apple 登入時還要一份「裝置識別資料」（anisette），平常由 Mac 或 iTunes 產生。安裝精靈向 SideStore 等社群架設的公開伺服器取得這份資料，**這些伺服器拿不到你的 Apple ID 和密碼**。不過它們是第三方服務，全部連不上時就暫時無法登入，見[常見問題](../troubleshooting/)。
 
 ## 開發者模式（iOS 16 以上）
 

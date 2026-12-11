@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 文件 · Documentation
+    url: https://doraeyi.github.io/navetta/
+    about: 安裝、發布與常見問題 · Install, release and troubleshooting guides
+  - name: 回報安全性漏洞 · Report a security vulnerability
+    url: https://github.com/doraeyi/navetta/security/advisories/new
+    about: 請私下回報，不要開公開 issue · Please report privately, not in a public issue

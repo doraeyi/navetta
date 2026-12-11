@@ -1,0 +1,19 @@
+name: 功能建議 · Feature request
+description: 想要 Navetta 多做什麼 · Something you'd like Navetta to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 遇到什麼困難 · The problem
+      description: 你想做什麼、現在卡在哪裡 · What you're trying to do and where it gets stuck
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你想到的做法 · Your idea
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 現在怎麼繞過 · Current workaround

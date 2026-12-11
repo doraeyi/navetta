@@ -22,6 +22,7 @@ No Mac, and no $99 a year to Apple.
 ## Signing keys and accounts stay on your PC
 
 - Apple IDs sign in directly with Apple, never through a Navetta server; a remembered password is kept only in Windows Credential Manager
+- The only outside service is the community-run sign-in helper (anisette), which supplies the device data Apple requires and never sees your credentials
 - iOS signing certificates are created and used on your own PC; private keys are never uploaded
 - Android signing keys live in your own repo's GitHub Secrets
 - Installer updates are signed and verified before they install
@@ -30,7 +31,7 @@ No Mac, and no $99 a year to Apple.
 ## Nothing to babysit after release
 
 - **Automatic re-signing**: free signatures expire every 7 days; Navetta re-signs before they do and updates the app when you publish
-- **Developer signing station**: your PC signs every week, and users update with one tap on the download page, with no PC or Apple ID of their own
+- **Developer signing station**: your PC signs every week, and users update with one tap on the download page, with no PC or Apple ID of their own. Best for small groups such as classmates, clubs and small teams
 - **In-app update prompts**: add the [`navetta_update`](dev/in-app-update/) package to a Flutter app and it prompts users when a new version or signature is ready; one tap installs it
 
 ## For developers

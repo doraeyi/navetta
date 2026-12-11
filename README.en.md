@@ -51,6 +51,7 @@ Push `v1.0.0` and about 15 minutes later you have a signed Android APK, an iOS I
 Signing is the most sensitive part of releasing an app. Navetta's rule is that **none of it leaves your machine**:
 
 - **Apple IDs sign in directly with Apple**, never through a Navetta server. With "Remember this account", the password is kept only in Windows Credential Manager.
+- **The only outside service is the sign-in helper (anisette).** Apple requires device identification data at sign-in, and the installer gets it from public servers run by the SideStore community and others. They never receive your Apple ID or password, but if none of them can be reached you can't sign in for a while.
 - **iOS signing certificates are created and used on your own PC.** Private keys are never uploaded to any cloud or third party.
 - **Android signing keys live in your repo's GitHub Secrets** and are used only in your own Actions runs.
 - **Installer updates are signed.** Each update is verified with a built-in public key before it installs.
@@ -60,7 +61,7 @@ Signing is the most sensitive part of releasing an app. Navetta's rule is that *
 ### ✍️ Sign iOS IPAs your way
 
 - **Users sign it themselves**: the Windows installer signs with **each user's own free Apple ID**. Plug in, sign in, click Install, about 5 minutes. The phone gets only your app, with no SideStore, AltStore or VPN.
-- **Developer signing station**: your PC signs every week. Each iPhone is installed over USB once; after that users update with one tap on the download page, **with no PC and no Apple ID of their own**. See [Developer signing](https://doraeyi.github.io/navetta/en/dev/developer-signing/).
+- **Developer signing station**: your PC signs every week. Each iPhone is installed over USB once; after that users update with one tap on the download page, **with no PC and no Apple ID of their own**. This uses a free Apple ID to sign for other people, which isn't what Apple designed it for, so it suits small groups such as classmates, clubs and small teams. For more users or long-term stability, use TestFlight with a paid account. See [Developer signing](https://doraeyi.github.io/navetta/en/dev/developer-signing/).
 
 ### 🔄 Automatic re-signing and updates
 
@@ -214,7 +215,7 @@ From [Releases](https://github.com/doraeyi/navetta/releases/latest):
 
 | File | Purpose |
 | --- | --- |
-| `Navetta_<version>_x64-setup.exe` | Windows installer for iPhone users: installs apps and re-signs them automatically (self-updating since 0.1.5) |
+| `Navetta_<version>_x64-setup.exe` | Windows installer for iPhone users: installs apps and re-signs them automatically (self-updating since 0.1.5). If the first run shows "Windows protected your PC", choose More info → Run anyway |
 | `latest.json` | Version info the installer uses to update itself |
 | `navetta-x86_64-pc-windows-msvc.zip` | CLI for Windows |
 | `navetta-aarch64-apple-darwin.tar.gz` | CLI for macOS (Apple Silicon) |
@@ -287,7 +288,7 @@ The installer's signing and install flow is based on [iloader](https://github.co
 
 ## Contributing
 
-Issues and pull requests are welcome. Beginner-friendly tasks, such as translating docs or styling the download page, are labeled `good first issue`. Please run the tests above before opening a PR.
+Issues and pull requests are welcome. Beginner-friendly tasks, such as translating docs or styling the download page, are labeled `good first issue`. Please run the tests above before opening a PR. Please report security issues privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Renamed from OpenShip
 

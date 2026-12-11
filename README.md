@@ -51,6 +51,7 @@ Navetta 把這一段整個接起來：從推一個 tag，到 App 出現在使用
 簽名是發布 App 最敏感的一環，Navetta 的做法是**不讓任何東西離開你的電腦**：
 
 - **Apple ID 直接向 Apple 登入**，不經過任何 Navetta 伺服器；勾選「記住帳號」時，密碼只存在 Windows 認證管理員。
+- **唯一用到的外部服務是登入輔助伺服器（anisette）**：Apple 登入時要一份裝置識別資料，安裝精靈向 SideStore 等社群架設的公開伺服器取得。這些伺服器拿不到 Apple ID 和密碼，但它們全部連不上時會暫時無法登入。
 - **iOS 簽名憑證在你自己的電腦上產生和使用**，私鑰不會上傳到雲端或任何第三方。
 - **Android 簽名金鑰放在你自己 repo 的 GitHub Secrets**，只在你的 Actions 裡使用。
 - **安裝精靈的自動更新有數位簽章**，安裝前用內建公鑰驗證，確認真的是 Navetta 發的。
@@ -60,7 +61,7 @@ Navetta 把這一段整個接起來：從推一個 tag，到 App 出現在使用
 ### ✍️ iOS IPA 簽名，兩種方式任選
 
 - **使用者自己簽**：Windows 安裝精靈讓每位使用者用**自己的免費 Apple ID** 簽名，接上 USB、登入、按安裝，大約 5 分鐘。手機上只有你的 App，不必另外裝 SideStore、AltStore 或 VPN。
-- **開發者簽名站**：由你的電腦每週簽好。每支 iPhone 第一次接線安裝一次，之後使用者在下載頁按一下就更新，**不需要自己的電腦和 Apple ID**。做法見[開發者簽名模式](https://doraeyi.github.io/navetta/zh-TW/dev/developer-signing/)。
+- **開發者簽名站**：由你的電腦每週簽好。每支 iPhone 第一次接線安裝一次，之後使用者在下載頁按一下就更新，**不需要自己的電腦和 Apple ID**。這是用免費 Apple ID 幫別人簽名，不是 Apple 設計的用途，適合同學、社團、小團隊這種小範圍使用；人多或要長期穩定，請改用付費帳號的 TestFlight。做法見[開發者簽名模式](https://doraeyi.github.io/navetta/zh-TW/dev/developer-signing/)。
 
 ### 🔄 到期前自動續簽、自動更新
 
@@ -214,7 +215,7 @@ git push origin v1.0.0
 
 | 檔案 | 用途 |
 | --- | --- |
-| `Navetta_<版本>_x64-setup.exe` | Windows 安裝精靈，給 iPhone 用戶安裝 app 並自動續簽（0.1.5 起會自動更新） |
+| `Navetta_<版本>_x64-setup.exe` | Windows 安裝精靈，給 iPhone 用戶安裝 app 並自動續簽（0.1.5 起會自動更新）。第一次執行若出現「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」 |
 | `latest.json` | 安裝精靈檢查自動更新用的版本資訊 |
 | `navetta-x86_64-pc-windows-msvc.zip` | Windows 版 CLI |
 | `navetta-aarch64-apple-darwin.tar.gz` | macOS（Apple Silicon）版 CLI |
@@ -287,7 +288,7 @@ bash scripts/e2e-publish.sh                # 用假的 IPA 模擬連續發布兩
 
 ## 參與貢獻
 
-歡迎提出 issue 與 pull request。適合第一次參與的題目會標記 `good first issue`，例如文件翻譯與下載頁樣式。送出 PR 前請先跑過上面的測試。
+歡迎提出 issue 與 pull request。適合第一次參與的題目會標記 `good first issue`，例如文件翻譯與下載頁樣式。送出 PR 前請先跑過上面的測試。安全性問題請依 [SECURITY.md](SECURITY.md) 私下回報，不要開公開 issue。
 
 ## 從 OpenShip 改名
 

@@ -1,0 +1,65 @@
+name: 問題回報 · Bug report
+description: 有東西壞了或跟文件說的不一樣 · Something is broken or doesn't match the docs
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        請先看過[常見問題](https://doraeyi.github.io/navetta/zh-TW/user/troubleshooting/)。**不要貼上 Apple ID、密碼、GitHub token 或簽名金鑰**，紀錄裡有的話請先遮掉。
+        Please check [Troubleshooting](https://doraeyi.github.io/navetta/en/user/troubleshooting/) first. **Don't paste Apple IDs, passwords, GitHub tokens or signing keys**; mask them in any logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: 哪個部分 · Area
+      options:
+        - Windows 安裝精靈 · Windows installer
+        - 簽名站 · Signing station
+        - 發布流程（GitHub Actions）· Release workflow
+        - 下載頁 · Download page
+        - CLI
+        - navetta_update 套件 · navetta_update package
+        - 文件 · Docs
+        - 其他 · Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Navetta 版本 · Navetta version
+      description: 安裝精靈的「設定」頁、`navetta --version` 或 workflow 引用的 tag · From the installer's Settings page, `navetta --version`, or the tag your workflow uses
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事 · What happened
+      description: 包含錯誤訊息原文 · Include the exact error message
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟 · Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期的結果 · What you expected
+  - type: input
+    id: env
+    attributes:
+      label: 環境 · Environment
+      description: Windows 版本、iPhone 型號與 iOS 版本、Flutter 版本（用得到的填）· Windows version, iPhone model and iOS version, Flutter version (as relevant)
+      placeholder: Windows 11 24H2, iPhone 15 iOS 18.2
+  - type: textarea
+    id: logs
+    attributes:
+      label: 紀錄 · Logs
+      description: 安裝精靈開發者工具裡的紀錄，或 GitHub Actions 失敗那一步的輸出 · Logs from the installer's developer tools, or the output of the failing GitHub Actions step
+      render: text

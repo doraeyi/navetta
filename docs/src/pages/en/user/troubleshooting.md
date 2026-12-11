@@ -23,9 +23,13 @@ The signature has probably expired. Connect the iPhone by USB, open the installe
 3. Does My apps show why the last attempt failed?
 4. After an iOS update or resetting trust, connect by USB once and tap Trust again.
 
+## "Windows protected your PC" when running the installer
+
+The installer isn't code-signed by Microsoft yet, so SmartScreen blocks the first run. Make sure it came from [Navetta Releases](https://github.com/doraeyi/navetta/releases/latest), then choose **More info → Run anyway**. Automatic updates won't show this again.
+
 ## 503 or "sign-in helper server" errors
 
-Apple or the helper server is busy, or there were too many sign-ins in a short time. Wait 15-30 minutes before trying again; repeated attempts can get the account temporarily locked.
+The sign-in helper (anisette) servers produce the device data Apple asks for at sign-in. They are run by the SideStore community and others, and the installer tries four of them in turn. This error usually means Apple or these servers are busy, or there were too many sign-ins in a short time. Wait 15-30 minutes before trying again; repeated attempts can get the account temporarily locked.
 
 ## "Untrusted developer"
 

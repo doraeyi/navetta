@@ -14,7 +14,9 @@ The Navetta installer signs apps that aren't on the App Store with **your own Ap
 
 ## Steps
 
-Download `Navetta Installer` from [Navetta Releases](https://github.com/doraeyi/navetta/releases/latest), open it and follow the six steps.
+Download the installer, `Navetta_<version>_x64-setup.exe`, from [Navetta Releases](https://github.com/doraeyi/navetta/releases/latest), open it and follow the six steps.
+
+> **Seeing "Windows protected your PC"?** The installer isn't signed with a paid Microsoft code-signing certificate yet, so SmartScreen warns the first time you run it. Make sure you downloaded it from the GitHub Releases page above, then choose **More info → Run anyway**. Later automatic updates carry Navetta's own signature and are verified before they install.
 
 1. **Check the PC**: if Apple's device service is missing, install the Apple Devices app from the Microsoft Store (or iTunes).
 2. **Connect the iPhone**: plug it in, unlock it, tap **Trust** and enter your passcode.
@@ -23,7 +25,9 @@ Download `Navetta Installer` from [Navetta Releases](https://github.com/doraeyi/
 5. **Install**: the installer downloads the latest version, signs it with your Apple ID, installs it and turns on Wi-Fi re-signing.
 6. **Finish on the phone**: enable Developer Mode and trust the developer (below).
 
-> **Your Apple ID password** goes from your PC straight to Apple's sign-in servers and never passes through an Navetta server. With "Remember" checked it is kept in Windows Credential Manager and used only to re-sign before the app expires; otherwise it isn't stored.
+> **Your Apple ID password** goes from your PC straight to Apple's sign-in servers and never passes through a Navetta server. With "Remember" checked it is kept in Windows Credential Manager and used only to re-sign before the app expires; otherwise it isn't stored.
+>
+> **The outside servers used at sign-in**: Apple also requires device identification data (anisette) at sign-in, normally produced by a Mac or iTunes. The installer gets it from public servers run by the SideStore community and others. **These servers never receive your Apple ID or password.** They are third-party services, though, so if none of them can be reached you can't sign in for a while; see [Troubleshooting](../troubleshooting/).
 
 ## Developer Mode (iOS 16+)
 
