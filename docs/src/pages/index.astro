@@ -3,11 +3,13 @@
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const site = Astro.site ?? new URL('https://doraeyi.github.io');
 const abs = (p: string) => new URL(p, site).href;
+const verification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
 ---
 <!doctype html>
 <html lang="zh-TW">
   <head>
     <meta charset="utf-8" />
+    {verification && <meta name="google-site-verification" content={verification} />}
     <meta http-equiv="refresh" content={`0; url=${base}/zh-TW/`} />
     <title>Navetta：寫完就上架 · Ship it the day you finish it</title>
     <meta name="description" content="Navetta：推一個 Git tag，同時發布 Android、iOS 與網頁版，免 Mac 簽名 iOS IPA，憑證只留在你的電腦。Release Flutter apps to iOS, Android and web in one step." />
