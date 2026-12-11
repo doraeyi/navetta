@@ -34,6 +34,14 @@ No Mac, and no $99 a year to Apple.
 - **Developer signing station**: your PC signs every week, and users update with one tap on the download page, with no PC or Apple ID of their own. Best for small groups such as classmates, clubs and small teams
 - **In-app update prompts**: add the [`navetta_update`](dev/in-app-update/) package to a Flutter app and it prompts users when a new version or signature is ready; one tap installs it
 
+## Common misconceptions
+
+- **"So it only works on my own phone?"** Depends on the mode. When users sign it themselves, each person installs on their own iPhone with their own Apple ID. With the developer signing station, you sign for classmates and friends, and they need no PC and no Apple ID.
+- **"Does the app stop working once I leave my home network?"** No. A signed app opens anywhere, with or without a network. A connection only matters for re-signing:
+  - Users signing themselves: be on the same Wi‑Fi as the PC (or plugged in over USB) once within 7 days. Re-signing starts after day 5.
+  - Developer signing station: users update from the download page on any network, as long as your PC is on and online at least once every 7 days.
+- **"If it goes 7 days without re-signing, is my data gone?"** No. The app just won't open for a while. Your data stays, and it comes back once it's re-signed.
+
 ## For developers
 
 1. [First release](dev/getting-started/): from the template to your first version

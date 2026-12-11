@@ -71,6 +71,14 @@ Free signatures expire every 7 days, which is why most people give up on sideloa
 - The signing station re-signs on day 5 and whenever you publish
 - "My apps" shows how many days each app has left, with a notification when one is about to expire
 
+### ❓ Common misconceptions
+
+- **"So it only works on my own phone?"** Depends on the mode. When users sign it themselves, each person installs on their own iPhone with their own Apple ID. With the developer signing station, you sign for classmates and friends, and they need no PC and no Apple ID.
+- **"Does the app stop working once I leave my home network?"** No. A signed app opens anywhere, with or without a network. A connection only matters for re-signing:
+  - Users signing themselves: be on the same Wi‑Fi as the PC (or plugged in over USB) once within 7 days. Re-signing starts after day 5.
+  - Developer signing station: users update from the download page on any network, as long as your PC is on and online at least once every 7 days.
+- **"If it goes 7 days without re-signing, is my data gone?"** No. The app just won't open for a while. Your data stays, and it comes back once it's re-signed.
+
 ### 📦 In-app updates with `navetta_update`
 
 One line in a Flutter app shows an update card when the station has re-signed or you've published a new version. Users tap Update and install it right away, without going back to the download page.
