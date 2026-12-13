@@ -93,11 +93,7 @@ pub fn load_config(explicit: Option<&PathBuf>) -> Result<(Config, PathBuf)> {
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Init { force } => {
-            let path = PathBuf::from(CONFIG_FILE);
-            if path.exists() && !force {
-                bail!("{CONFIG_FILE} 已經存在；要覆蓋請加 --force");
-            }
-            std::fs::write(&path, TEMPLATE)?;
+            init(std::path::Path::new("."), force)?;
             println!(
                 "已建立 {CONFIG_FILE}，填好 app 名稱、bundle id 與圖示後執行 `navetta validate`"
             );
@@ -145,6 +141,24 @@ fn run(cli: Cli) -> Result<()> {
     }
 }
 
+/// 在 `dir` 建立設定檔範本。已經有 navetta.yaml，或還在用改名前的 openship.yaml 時，
+/// 沒加 --force 就不寫：新建的範本會優先被讀到，等於默默蓋掉原本的設定。
+fn init(dir: &std::path::Path, force: bool) -> Result<PathBuf> {
+    let path = dir.join(CONFIG_FILE);
+    if !force {
+        if path.exists() {
+            bail!("{CONFIG_FILE} 已經存在；要覆蓋請加 --force");
+        }
+        if dir.join(LEGACY_CONFIG_FILE).is_file() {
+            bail!(
+                "這裡已經有改名前的 {LEGACY_CONFIG_FILE}，不用重新建立；想換新檔名的話直接把它改名成 {CONFIG_FILE}。真的要另外建一份新的範本請加 --force（之後會改讀新的 {CONFIG_FILE}）"
+            );
+        }
+    }
+    std::fs::write(&path, TEMPLATE)?;
+    Ok(path)
+}
+
 fn platforms(cfg: &Config) -> String {
     cfg.platforms
         .iter()
@@ -171,4 +185,43 @@ pub fn github_output(pairs: &[(&str, String)]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn init_writes_template() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = init(dir.path(), false).unwrap();
+        assert_eq!(std::fs::read_to_string(path).unwrap(), TEMPLATE);
+    }
+
+    #[test]
+    fn init_keeps_existing_config() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(CONFIG_FILE), "mine").unwrap();
+        assert!(init(dir.path(), false).is_err());
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(CONFIG_FILE)).unwrap(),
+            "mine"
+        );
+        init(dir.path(), true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(CONFIG_FILE)).unwrap(),
+            TEMPLATE
+        );
+    }
+
+    #[test]
+    fn init_does_not_shadow_legacy_config() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(LEGACY_CONFIG_FILE), "mine").unwrap();
+        let err = init(dir.path(), false).unwrap_err().to_string();
+        assert!(err.contains(LEGACY_CONFIG_FILE));
+        assert!(!dir.path().join(CONFIG_FILE).exists());
+        init(dir.path(), true).unwrap();
+        assert!(dir.path().join(CONFIG_FILE).is_file());
+    }
 }
