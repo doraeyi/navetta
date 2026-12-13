@@ -50,6 +50,9 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
         </div>
       </header>
 
+      {!hasIos && <p class="notice" data-missing="ios">{s.no_ios}</p>}
+      {!hasAndroid && <p class="notice" data-missing="android">{s.no_android}</p>}
+
       <section class="platforms">
         {hasAndroid && (
           <article class="card" data-for="android">
@@ -128,7 +131,7 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
         )}
 
         {hasWeb && (
-          <article class="card" data-for="web">
+          <article class="card" data-for="web" data-ios-fallback={hasIos ? undefined : ''}>
             <h2>{s.web_title}</h2>
             <a class="button primary" href={downloads.pwa}>{s.web_button}</a>
             <p class="help">{s.web_steps}</p>
@@ -263,6 +266,11 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
       [data-platform='android'] .card:not([data-for='android']):not([data-for='web']),
       [data-platform='ios'] .card:not([data-for='ios']) { display: none; }
       [data-platform='all'] .card, [data-platform='desktop'] .card { display: block; }
+      /* 沒有 iPhone 版時，iPhone 訪客改看網頁版卡片 */
+      [data-platform='ios'] .card[data-ios-fallback] { display: block; }
+      /* 這個 app 沒有訪客手機的版本時，直接說清楚，不要只剩一片空白 */
+      .notice { display: none; margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+      [data-platform='ios'] .notice[data-missing='ios'], [data-platform='android'] .notice[data-missing='android'] { display: block; }
       [data-platform='desktop'] .show-all-row, [data-platform='all'] .show-all-row { display: none; }
       [data-platform='all'] .qr { display: none; }
       .show-all-row { margin: 12px 0 0; }
