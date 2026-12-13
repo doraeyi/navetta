@@ -48,8 +48,10 @@ pub fn version(config: Option<&PathBuf>, a: VersionArgs) -> Result<()> {
 
 #[derive(Args)]
 pub struct SourceArgs {
+    /// 這一版的版本號，例如 1.2.3（`navetta version` 印出的 + 前面那段）
     #[arg(long)]
     version: String,
+    /// 這一版的 build number（`navetta version` 印出的 + 後面那段）
     #[arg(long)]
     build: u64,
     /// IPA 的下載網址（GitHub Release 資產）
@@ -73,6 +75,7 @@ pub struct SourceArgs {
     /// 最多保留幾個歷史版本
     #[arg(long, default_value_t = 30)]
     keep: usize,
+    /// 產生的 apps.json 要存到哪裡
     #[arg(long, short, default_value = "apps.json")]
     out: PathBuf,
 }
@@ -101,6 +104,9 @@ fn now() -> String {
 }
 
 pub fn source(config: Option<&PathBuf>, a: SourceArgs) -> Result<()> {
+    if a.keep == 0 {
+        bail!("--keep 至少要 1（最新這一版一定會留著）");
+    }
     let (cfg, _) = load_config(config)?;
     let size = std::fs::metadata(&a.ipa)
         .with_context(|| format!("讀不到 IPA：{}", a.ipa.display()))?
@@ -130,32 +136,40 @@ pub fn source(config: Option<&PathBuf>, a: SourceArgs) -> Result<()> {
 
 #[derive(Args)]
 pub struct SiteArgs {
+    /// 這一版的版本號，例如 1.2.3
     #[arg(long)]
     version: String,
+    /// 下載頁網址，例如 https://user.github.io/repo
     #[arg(long)]
     site_url: String,
     /// GitHub repo 網址，例如 https://github.com/user/repo
     #[arg(long)]
     repo_url: Option<String>,
+    /// 這一版的 commit SHA，下載頁會連到它（要同時給 --repo-url）
     #[arg(long)]
     commit: Option<String>,
+    /// 主要的 APK 下載網址（GitHub Release 資產）；沒給就用 --apk-variant 的第一個
     #[arg(long)]
     apk_url: Option<String>,
     /// 依架構分開打包的 APK，格式 ABI=網址，可重複，例如 --apk-variant arm64-v8a=https://…
     #[arg(long = "apk-variant", value_name = "ABI=URL")]
     apk_variants: Vec<String>,
+    /// IPA 的下載網址（GitHub Release 資產）；不給就當作這一版沒有 iOS
     #[arg(long)]
     ipa_url: Option<String>,
     /// 這次產生的 apps.json，用來列出歷史版本
     #[arg(long)]
     source: Option<PathBuf>,
+    /// 更新說明的檔案（Markdown 純文字）
     #[arg(long)]
     notes_file: Option<PathBuf>,
+    /// 發布時間（ISO 8601），預設現在
     #[arg(long)]
     date: Option<String>,
     /// 把圖示與截圖複製到這個資料夾（下載頁的 assets/）
     #[arg(long)]
     assets_out: Option<PathBuf>,
+    /// 產生的 site.json 要存到哪裡
     #[arg(long, short, default_value = "site.json")]
     out: PathBuf,
     /// 有設定 ios.developer_signing 時，把 manifest.plist 與 signing.json 寫到這個資料夾（下載頁根目錄）
