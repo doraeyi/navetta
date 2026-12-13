@@ -23,6 +23,8 @@ Already have a Flutter project? Copy `navetta.yaml` and `.github/workflows/` fro
 
 ## 2. Fill in navetta.yaml
 
+Open `navetta.yaml` and change at least these fields (see [navetta.yaml configuration](../configuration/) for all of them):
+
 ```yaml
 app:
   name: My Budget
@@ -55,16 +57,18 @@ gh api -X POST repos/<owner>/<repo>/environments/github-pages/deployment-branch-
 
 ## 4. Android signing (recommended)
 
-See [Android signing](../android-signing/). Without it, releases are signed with a debug key.
+Follow [Android signing](../android-signing/) to create a keystore and add it to the repo secrets. Without it, releases are signed with a debug key.
 
 ## 5. Release
 
 ```bash
+git add .
+git commit -m "first release"
 git tag v1.0.0
 git push origin main v1.0.0
 ```
 
-About 15 minutes later:
+Watch the progress in the repo's **Actions** tab. About 15 minutes later:
 
 | Output | Location |
 | --- | --- |
@@ -72,6 +76,8 @@ About 15 minutes later:
 | Download page | `https://<user>.github.io/<repo>/` |
 | SideStore source | `https://<user>.github.io/<repo>/apps.json` |
 | Web app | `https://<user>.github.io/<repo>/app/` |
+
+Share the download page link and you're done.
 
 ## Later releases
 
