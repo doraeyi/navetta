@@ -25,9 +25,12 @@ xcross setup
 xcross sdk install C:\Downloads\Xcode.xip
 ```
 
+xcross needs Swift 6.4 or later; `xcross setup` walks you through installing it. Then:
+
 ```bash
-navetta dev ios             # build, install, launch with hot reload
-navetta dev ios --release   # install a release build you can unplug
+navetta dev ios             # build, install, launch with hot reload (xcross flutter run)
+navetta dev ios --release   # install a release build you can unplug (xcross flutter install --release)
+navetta dev ios --udid <UDID>
 navetta dev ios --wifi      # iOS 17+, Developer Mode on
 ```
 
@@ -43,11 +46,17 @@ usbipd list
 usbipd attach --wsl --busid <BUSID>
 ```
 
+Then run this in the project folder:
+
+```bash
+navetta dev ios
+```
+
 ## Passing arguments through
 
 Everything after `--` goes straight to xcross or xtool:
 
 ```bash
 navetta dev ios -- --help
-navetta dev ios --dry-run
+navetta dev ios --dry-run   # only print the commands it would run
 ```

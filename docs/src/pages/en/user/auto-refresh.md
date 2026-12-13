@@ -26,6 +26,11 @@ Click the Navetta icon in the notification area to see how many days each app ha
 - The phone must be connected by USB once so the installer can turn on its Wi-Fi connection.
 - If Apple asks for a two-factor code again, the installer opens its window and asks for it.
 
+## How many days are left
+
+- Open "My apps" in the installer.
+- Apps built from the Navetta template show a reminder on screen shortly before they expire.
+
 ## With SideStore
 
 SideStore users can create a daily Shortcuts automation that runs SideStore's "Refresh All Apps". It needs SideStore's VPN app running and the phone on Wi-Fi.
