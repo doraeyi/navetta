@@ -56,8 +56,27 @@ impl Version {
                 "版本號太大，無法自動算出 build number，請用 --build 指定".into(),
             ));
         }
-        Ok(self.major * 1_000_000 + self.minor * 1_000 + self.patch)
+        let build = self.major * 1_000_000 + self.minor * 1_000 + self.patch;
+        if build == 0 {
+            return Err(Error::Version(
+                "版本 0.0.0 算出的 build number 是 0，Android 不接受；請改用 v0.0.1 以上的版本，或用 --build 指定".into(),
+            ));
+        }
+        Ok(build)
     }
+}
+
+/// Android 的 versionCode 上限（Google Play 規定）。
+pub const MAX_BUILD_NUMBER: u64 = 2_100_000_000;
+
+/// 檢查手動指定的 build number：Android 的 versionCode 必須是 1 到 2,100,000,000。
+pub fn check_build_number(build: u64) -> Result<u64, Error> {
+    if build == 0 || build > MAX_BUILD_NUMBER {
+        return Err(Error::Version(format!(
+            "build number 必須是 1 到 {MAX_BUILD_NUMBER} 之間的整數（Android versionCode 的限制），目前是 {build}"
+        )));
+    }
+    Ok(build)
 }
 
 /// 改 pubspec.yaml 的 `version:`，沒有這行就加在 `name:` 後面。
@@ -165,6 +184,37 @@ mod tests {
         assert_eq!(v.name(), "2.0.0-beta.1");
         assert!(Version::parse_tag("v1.2").is_err());
         assert!(Version::parse_tag("release-1").is_err());
+    }
+
+    #[test]
+    fn build_number_range() {
+        // 0.0.0 算出 0，Android 不接受
+        assert!(
+            Version::parse_tag("v0.0.0")
+                .unwrap()
+                .default_build_number()
+                .is_err()
+        );
+        assert_eq!(
+            Version::parse_tag("v0.0.1")
+                .unwrap()
+                .default_build_number()
+                .unwrap(),
+            1
+        );
+        assert!(check_build_number(0).is_err());
+        assert_eq!(check_build_number(1).unwrap(), 1);
+        assert_eq!(
+            check_build_number(MAX_BUILD_NUMBER).unwrap(),
+            MAX_BUILD_NUMBER
+        );
+        assert!(check_build_number(MAX_BUILD_NUMBER + 1).is_err());
+        // 自動算出的最大值也在範圍內
+        let max = Version::parse_tag("v2099.999.999")
+            .unwrap()
+            .default_build_number()
+            .unwrap();
+        assert!(check_build_number(max).is_ok());
     }
 
     #[test]
