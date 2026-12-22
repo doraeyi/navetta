@@ -96,7 +96,7 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
                 <p class="help">{s.ios_steps}</p>
                 <div class="copy-row">
                   <code id="page-url">{pageUrl}</code>
-                  <button type="button" class="button small" data-copy="page-url" data-copied={s.copied}>{s.copy}</button>
+                  <button type="button" class="button small" data-copy="page-url" data-copied={s.copied} data-copy-failed={s.copy_failed}>{s.copy}</button>
                 </div>
                 <p><a href={setupGuide}>{s.ios_setup} →</a></p>
               </details>
@@ -108,7 +108,7 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
                 <p class="help">{s.ios_steps}</p>
                 <div class="copy-row">
                   <code id="page-url">{pageUrl}</code>
-                  <button type="button" class="button small" data-copy="page-url" data-copied={s.copied}>{s.copy}</button>
+                  <button type="button" class="button small" data-copy="page-url" data-copied={s.copied} data-copy-failed={s.copy_failed}>{s.copy}</button>
                 </div>
                 <p><a href={setupGuide}>{s.ios_setup} →</a></p>
               </Fragment>
@@ -123,7 +123,7 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
               </div>
               <div class="copy-row">
                 <code id="source-url">{downloads.source}</code>
-                <button type="button" class="button small" data-copy="source-url" data-copied={s.copied}>{s.copy}</button>
+                <button type="button" class="button small" data-copy="source-url" data-copied={s.copied} data-copy-failed={s.copy_failed}>{s.copy}</button>
               </div>
               <p><a href={downloads.ipa}>{s.ios_ipa}</a></p>
             </details>
@@ -195,12 +195,24 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
       });
 
       document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+        // 記住原本的字，連點時才不會把「已複製」當成原本的字存下來
+        const label = btn.textContent;
+        let timer: ReturnType<typeof setTimeout> | undefined;
         btn.addEventListener('click', async () => {
-          const text = document.getElementById(btn.dataset.copy!)?.textContent ?? '';
-          await navigator.clipboard.writeText(text);
-          const old = btn.textContent;
-          btn.textContent = btn.dataset.copied ?? old;
-          setTimeout(() => (btn.textContent = old), 1500);
+          const target = document.getElementById(btn.dataset.copy!);
+          let message = btn.dataset.copied ?? label;
+          let delay = 1500;
+          try {
+            await navigator.clipboard.writeText(target?.textContent ?? '');
+          } catch {
+            // 非 https 或被拒絕時改成選取網址，讓訪客自己複製
+            if (target) getSelection()?.selectAllChildren(target);
+            message = btn.dataset.copyFailed ?? label;
+            delay = 3000;
+          }
+          btn.textContent = message;
+          clearTimeout(timer);
+          timer = setTimeout(() => (btn.textContent = label), delay);
         });
       });
 
@@ -255,6 +267,7 @@ const icon = /^https?:/.test(app.icon) ? app.icon : `${base}${app.icon}`;
 
       .copy-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
       .copy-row code { overflow-wrap: anywhere; font-size: 0.85rem; }
+      .copy-row .button { flex: none; white-space: nowrap; }
       details { margin-top: 8px; }
       .variants { margin: 8px 0 0; padding-left: 20px; }
       .variants li { margin: 4px 0; }
