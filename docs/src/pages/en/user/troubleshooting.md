@@ -37,7 +37,7 @@ Settings → General → VPN & Device Management → your Apple ID → Trust.
 
 ## No "Developer Mode" setting
 
-It appears after a self-signed app is installed. Press "I can't find this setting" in the installer's last step. iOS 15 and earlier don't have it.
+It appears after a self-signed app is installed. In the installer's "Set up the iPhone" step, press "I can't find this setting". iOS 15 and earlier don't have it.
 
 ## The installer can't see the iPhone
 

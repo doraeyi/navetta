@@ -15,7 +15,7 @@ description: '免費 Apple ID 簽名的 App 每 7 天到期。Navetta 安裝精�
 
 你要做的只有：**讓電腦開著，手機回到家連上同一個 Wi‑Fi**。
 
-## 打開「我的 app」
+## 打開「我的 App」
 
 點右下角的 Navetta 圖示，可以看到每個 app 還剩幾天、手機有沒有連上，也可以按「立即續簽」。右鍵選單裡也有「立即續簽」。
 
@@ -28,7 +28,7 @@ description: '免費 Apple ID 簽名的 App 每 7 天到期。Navetta 安裝精�
 
 ## 怎麼知道還剩幾天
 
-- 打開精靈的「我的 app」。
+- 打開精靈的「我的 App」。
 - 使用 Navetta 範本的 app，會在剩 3 天以內時於畫面上提醒你。
 
 ## 用 SideStore 的話

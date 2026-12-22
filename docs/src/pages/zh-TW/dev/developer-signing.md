@@ -35,7 +35,7 @@ description: '用自己的電腦當簽名站，自動重簽 iOS IPA。iPhone 使
 
 到 [appleid.apple.com](https://appleid.apple.com/) 申請一個新的 Apple ID，**只給簽名站用**。
 
-免費 Apple ID 同時只能有**一張**簽名憑證。如果簽名站跟「我的 app」或其他工具用同一個帳號，兩邊會互相撤銷憑證，app 會突然打不開。
+免費 Apple ID 同時只能有**一張**簽名憑證。如果簽名站跟「我的 App」或其他工具用同一個帳號，兩邊會互相撤銷憑證，app 會突然打不開。
 
 ## 2. 建立 GitHub token
 
