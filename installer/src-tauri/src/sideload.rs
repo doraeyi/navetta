@@ -26,7 +26,10 @@ use idevice::{
 };
 use isideload::{
     SideloadError,
-    anisette::{AnisetteClientInfo, remote_v3::RemoteV3AnisetteProvider},
+    anisette::{
+        AnisetteClientInfo,
+        remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
+    },
     auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{certificates::DevelopmentCertificate, developer_session::DeveloperSession},
     sideload::{
@@ -119,6 +122,16 @@ pub(crate) fn explain(report: Report) -> InstallError {
                         with_raw(tr!(
                             "這個 Apple ID 被 Apple 暫時鎖住了。請到 iforgot.apple.com 解鎖後再試。",
                             "Apple has temporarily locked this Apple ID. Unlock it at iforgot.apple.com and try again."
+                        )),
+                    );
+                }
+                // environment mismatch：Apple 不接受存著的登入輔助資料，還沒檢查到密碼
+                SideloadError::AuthWithMessage(-29004, _) => {
+                    return InstallError::new(
+                        "environment",
+                        with_raw(tr!(
+                            "Apple 不接受這台電腦的登入識別資料，這不是帳號或密碼打錯。Navetta 已經重設資料並換過伺服器，還是無法登入，請過一段時間再試，不要連續重試。",
+                            "Apple rejected this PC's sign-in identification data. Your email and password are not the problem. Navetta reset the data and tried other servers, but still couldn't sign in. Wait a while before trying again."
                         )),
                     );
                 }
@@ -315,24 +328,36 @@ async fn login_with(
         .build())
 }
 
-/// anisette 伺服器連不上時自動換下一台。
-pub(crate) async fn login_any(
-    app: &AppHandle,
-    pending: &Arc<Pending>,
-    email: &str,
-    password: &str,
-) -> Result<Loader, InstallError> {
+/// 依序用每一台 anisette 伺服器登入：連不上就換下一台。
+/// Apple 不接受識別資料時，先清掉存著的舊資料用同一台重試一次，還是不行才換下一台。
+/// 其他錯誤（例如密碼錯誤）換伺服器也沒用，直接回報，免得重試太多次被鎖帳號。
+async fn try_servers<T, F, Fut>(
+    servers: &[&'static str],
+    mut login: F,
+    reset: impl Fn(),
+) -> Result<T, InstallError>
+where
+    F: FnMut(&'static str) -> Fut,
+    Fut: Future<Output = Result<T, InstallError>>,
+{
     let mut last = None;
-    for server in ANISETTE_SERVERS {
-        match login_with(app, pending, email, password, server).await {
-            Ok(loader) => return Ok(loader),
-            Err(report) => {
-                let err = explain(report);
-                if err.kind != "anisette" {
-                    return Err(err);
-                }
+    let mut retried = false;
+    for &server in servers {
+        let mut result = login(server).await;
+        if !retried && matches!(&result, Err(e) if e.kind == "environment") {
+            retried = true;
+            reset();
+            result = login(server).await;
+        }
+        match result {
+            Ok(value) => return Ok(value),
+            Err(err) if err.kind == "environment" => {
+                // 剛才用這台伺服器重新產生的資料也不能用，下一台要從頭來
+                reset();
                 last = Some(err);
             }
+            Err(err) if err.kind == "anisette" => last = Some(err),
+            Err(err) => return Err(err),
         }
     }
     Err(last.unwrap_or_else(|| {
@@ -344,6 +369,31 @@ pub(crate) async fn login_any(
             ),
         )
     }))
+}
+
+/// 登入 Apple ID，需要時自動重設識別資料、換伺服器。
+pub(crate) async fn login_any(
+    app: &AppHandle,
+    pending: &Arc<Pending>,
+    email: &str,
+    password: &str,
+) -> Result<Loader, InstallError> {
+    try_servers(
+        &ANISETTE_SERVERS,
+        |server| async move {
+            login_with(app, pending, email, password, server)
+                .await
+                .map_err(explain)
+        },
+        || {
+            // 只清登入輔助資料，簽名憑證和記住的帳號不動
+            let cleared = storage(app).is_ok_and(|s| s.delete(ANISETTE_STATE_KEY).is_ok());
+            if !cleared {
+                eprintln!("無法清除登入輔助資料");
+            }
+        },
+    )
+    .await
 }
 
 #[derive(Serialize, Deserialize)]
@@ -934,5 +984,67 @@ mod tests {
         assert!(matches!(a, TwoFactorAnswer::Sms { id: 2 }));
         let a: TwoFactorAnswer = serde_json::from_str(r#"{"kind":"abort"}"#).unwrap();
         assert!(matches!(a, TwoFactorAnswer::Abort));
+    }
+
+    const SERVERS: [&str; 3] = ["a", "b", "c"];
+
+    /// 依序回傳指定的錯誤（空字串代表成功），記下每次用的伺服器與重設。
+    fn run(results: &[&'static str]) -> (Result<(), InstallError>, Vec<&'static str>) {
+        let log = std::cell::RefCell::new(Vec::new());
+        let mut results = results.iter();
+        let out = futures::executor::block_on(try_servers(
+            &SERVERS,
+            |server| {
+                log.borrow_mut().push(server);
+                let kind = *results.next().expect("登入次數超過預期");
+                async move {
+                    if kind.is_empty() {
+                        Ok(())
+                    } else {
+                        Err(InstallError::new(kind, ""))
+                    }
+                }
+            },
+            || log.borrow_mut().push("reset"),
+        ));
+        (out, log.into_inner())
+    }
+
+    #[test]
+    fn environment_mismatch_resets_and_retries() {
+        let (out, log) = run(&["environment", ""]);
+        assert!(out.is_ok());
+        assert_eq!(log, ["a", "reset", "a"]);
+    }
+
+    #[test]
+    fn environment_mismatch_moves_to_next_server() {
+        let (out, log) = run(&["environment", "environment", "environment", ""]);
+        assert!(out.is_ok());
+        assert_eq!(log, ["a", "reset", "a", "reset", "b", "reset", "c"]);
+        let (out, _) = run(&["environment"; 4]);
+        assert_eq!(out.unwrap_err().kind, "environment");
+    }
+
+    #[test]
+    fn wrong_password_is_not_retried() {
+        let (out, log) = run(&["auth"]);
+        assert_eq!(out.unwrap_err().kind, "auth");
+        assert_eq!(log, ["a"]);
+    }
+
+    #[test]
+    fn unreachable_server_keeps_saved_data() {
+        let (out, log) = run(&["anisette", ""]);
+        assert!(out.is_ok());
+        assert_eq!(log, ["a", "b"]);
+    }
+
+    #[test]
+    fn explains_environment_mismatch() {
+        let mismatch = report!(SideloadError::AuthWithMessage(-29004, String::new()));
+        assert_eq!(explain(mismatch.into()).kind, "environment");
+        let password = report!(SideloadError::AuthWithMessage(-22406, String::new()));
+        assert_eq!(explain(password.into()).kind, "auth");
     }
 }

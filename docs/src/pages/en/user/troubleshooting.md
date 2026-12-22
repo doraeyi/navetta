@@ -31,6 +31,12 @@ The installer isn't code-signed by Microsoft yet, so SmartScreen blocks the firs
 
 The sign-in helper (anisette) servers produce the device data Apple asks for at sign-in. They are run by the SideStore community and others, and the installer tries four of them in turn. This error usually means Apple or these servers are busy, or there were too many sign-ins in a short time. Wait 15-30 minutes before trying again; repeated attempts can get the account temporarily locked.
 
+## "Environment mismatch" (-29004) when signing in
+
+Apple rejected the sign-in identification data stored on the PC. Your email and password are not the problem. Recent versions of the installer reset this data and try other servers automatically, and may ask for a verification code again.
+
+If it still fails, update Navetta to the latest version and wait a while before trying again; repeated attempts can get the account temporarily locked.
+
 ## "Untrusted developer"
 
 Settings → General → VPN & Device Management → your Apple ID → Trust.
