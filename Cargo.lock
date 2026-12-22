@@ -3382,7 +3382,7 @@ dependencies = [
 
 [[package]]
 name = "navetta"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3395,7 +3395,7 @@ dependencies = [
 
 [[package]]
 name = "navetta-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "plist",
  "regex",
@@ -3408,7 +3408,7 @@ dependencies = [
 
 [[package]]
 name = "navetta-installer"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "futures",
  "idevice",
