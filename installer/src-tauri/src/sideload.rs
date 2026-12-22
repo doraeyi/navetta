@@ -650,6 +650,19 @@ pub(crate) async fn fetch_source(url: &str) -> Result<Vec<SourceApp>, InstallErr
     apps::parse_source(&text).map_err(|e| InstallError::new("source", e))
 }
 
+/// 把 bundle id、版本號變成可以當檔名的字串。
+pub(crate) fn safe_name(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
 /// 下載 IPA；同一版已經下載過就直接用，續簽時不必每次重抓。
 pub(crate) async fn download_ipa(
     app: &AppHandle,
@@ -663,19 +676,8 @@ pub(crate) async fn download_ipa(
     tokio::fs::create_dir_all(&dir)
         .await
         .map_err(|e| InstallError::new("other", e.to_string()))?;
-    let safe = |s: &str| -> String {
-        s.chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() || c == '.' || c == '-' {
-                    c
-                } else {
-                    '_'
-                }
-            })
-            .collect()
-    };
-    let prefix = format!("{}-", safe(&source.bundle_id));
-    let path = dir.join(format!("{prefix}{}.ipa", safe(&source.version)));
+    let prefix = format!("{}-", safe_name(&source.bundle_id));
+    let path = dir.join(format!("{prefix}{}.ipa", safe_name(&source.version)));
     if let Ok(meta) = tokio::fs::metadata(&path).await
         && source.size.is_none_or(|s| s == meta.len())
     {
@@ -774,7 +776,7 @@ pub(crate) fn now() -> i64 {
         .unwrap_or_default()
 }
 
-/// 下載 → 簽名 → 裝進 iPhone。第一次安裝和續簽都走這裡。
+/// 下載 → 簽名 → 裝進 iPhone。從來源安裝和所有續簽都走這裡；本機 IPA 續簽時用留下來的那一份。
 /// event 是進度事件的名稱，安裝畫面和背景續簽各用各的。
 pub(crate) async fn sign_and_install(
     app: &AppHandle,
@@ -785,6 +787,10 @@ pub(crate) async fn sign_and_install(
     event: &'static str,
 ) -> Result<ManagedApp, InstallError> {
     progress(app, event, "download", None);
+    if source_url == apps::LOCAL_SOURCE {
+        let (source, ipa) = crate::local::stored(app, bundle_id).await?;
+        return install_ipa(app, loader, udid, source_url, source, ipa, event).await;
+    }
     let sources = fetch_source(source_url).await?;
     let source = sources
         .into_iter()
@@ -799,7 +805,19 @@ pub(crate) async fn sign_and_install(
             )
         })?;
     let ipa = download_ipa(app, &source).await?;
+    install_ipa(app, loader, udid, source_url, source, ipa, event).await
+}
 
+/// 把已經在電腦裡的 IPA 簽名並裝進 iPhone。
+pub(crate) async fn install_ipa(
+    app: &AppHandle,
+    loader: &mut Loader,
+    udid: &str,
+    source_url: &str,
+    source: SourceApp,
+    ipa: PathBuf,
+    event: &'static str,
+) -> Result<ManagedApp, InstallError> {
     progress(app, event, "connect", None);
     let provider = provider_for(udid).await?;
     let version = ios_version(&provider).await?;
@@ -901,6 +919,7 @@ pub async fn install_from_source(
     drop(guard);
     let managed = result?;
     crate::background::update_list(&app, |list| apps::upsert(list, managed));
+    crate::local::prune(&app);
     crate::background::after_first_install(&app);
     Ok(())
 }

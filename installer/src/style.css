@@ -283,6 +283,7 @@ select { padding-right: 26px; cursor: default; }
 .search input { flex: 1; min-width: 0; border: 0; background: transparent; padding-left: 2px; }
 .search input:focus-visible { outline: none; box-shadow: none; }
 .search:focus-within { box-shadow: var(--shadow), 0 0 0 3px var(--accent-soft); }
+#source-apps:not(:empty) { margin-bottom: 12px; }
 
 /* iOS 風格開關 */
 .switch-row { cursor: default; }

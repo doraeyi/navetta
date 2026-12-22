@@ -21,6 +21,9 @@ pub const CHECK_SOURCE_EVERY: i64 = 6 * 60 * 60;
 /// 快到期提醒的間隔
 pub const WARN_EVERY: i64 = 12 * 60 * 60;
 
+/// 從電腦裡的 IPA 安裝的 app 沒有來源網址，source_url 記成這個值。
+pub const LOCAL_SOURCE: &str = "local:";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ManagedApp {
     pub udid: String,
@@ -63,9 +66,16 @@ impl ManagedApp {
         self.last_attempt.is_none_or(|t| now - t >= RETRY_AFTER)
     }
 
+    pub fn is_local(&self) -> bool {
+        self.source_url == LOCAL_SOURCE
+    }
+
+    /// 本機 IPA 沒有來源可以檢查，只在快到期時續簽。
     pub fn should_check_source(&self, now: i64) -> bool {
-        self.checked_at
-            .is_none_or(|t| now - t >= CHECK_SOURCE_EVERY)
+        !self.is_local()
+            && self
+                .checked_at
+                .is_none_or(|t| now - t >= CHECK_SOURCE_EVERY)
     }
 
     /// 剩不到一天、還沒續簽成功時提醒使用者，12 小時內不重複提醒。
@@ -222,6 +232,15 @@ mod tests {
         a.warned_at = Some(6 * DAY);
         assert!(!a.should_warn(6 * DAY + 60));
         assert!(a.should_warn(6 * DAY + WARN_EVERY));
+    }
+
+    #[test]
+    fn local_apps_refresh_but_never_check_source() {
+        let mut a = app(0);
+        assert!(a.should_check_source(DAY));
+        a.source_url = LOCAL_SOURCE.into();
+        assert!(!a.should_check_source(DAY));
+        assert!(a.needs_refresh(5 * DAY));
     }
 
     #[test]
