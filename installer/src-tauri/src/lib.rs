@@ -7,6 +7,7 @@
 mod apps;
 mod background;
 mod lang;
+mod local;
 mod sideload;
 mod station;
 mod update;
@@ -168,6 +169,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(sideload::InstallState::default())
+        .manage(local::PickedIpa::default())
         .manage(station::StationState::default())
         .setup(|app| {
             lang::init(app.handle());
@@ -201,6 +203,8 @@ pub fn run() {
             sideload::answer_max_certs,
             sideload::source_apps,
             sideload::install_from_source,
+            local::pick_ipa,
+            local::install_local,
             sideload::developer_mode,
             sideload::reveal_developer_mode,
             background::managed_apps,

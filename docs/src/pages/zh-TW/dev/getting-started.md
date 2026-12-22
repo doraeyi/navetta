@@ -92,3 +92,7 @@ git push origin main v1.0.0
 ## 每個 PR 都會檢查
 
 template 裡的 `check.yml` 會在每個 PR 跑測試，並完整編譯一次三個平台（不發布）。下載頁預覽可以在該次 Actions 的 artifact `site-preview` 下載。
+
+## 還沒發布，先裝到自己的 iPhone 測試
+
+repo 是私人的、或還不想公開下載頁時：到該次 Actions 下載 artifact `ios`，解壓縮得到 `.ipa`，再打開 Navetta 安裝精靈，在「選擇 App」那一步按「選擇電腦裡的 IPA 檔案…」。這樣裝的 app 一樣會自動續簽，但不會自動更新，有新版時要再選一次新的檔案。

@@ -6,6 +6,7 @@ import {
   pickDevice,
   developerModeNeeded,
   installStepStates,
+  installStepTitle,
   smsOptions,
   cleanCode,
   updateText,
@@ -35,6 +36,8 @@ const state = {
   selected: null,
   account: null,
   sourceUrl: null,
+  // 選的是電腦裡的 IPA，不是下載頁上的 app
+  localIpa: false,
   choice: null,
   installing: false,
   installed: false,
@@ -622,9 +625,11 @@ async function loadSource() {
   const status = $('#source-status');
   const input = $('#source-url');
   state.choice = null;
+  state.localIpa = false;
   $('#source-apps').replaceChildren();
   setStatus(status, t('source.loading'), 'busy');
   $('#source-load').disabled = true;
+  $('#ipa-pick').disabled = true;
   renderWizard();
   try {
     const r = await invoke('source_apps', { url: input.value });
@@ -638,6 +643,27 @@ async function loadSource() {
     setStatus(status, errorText(e), 'bad');
   } finally {
     $('#source-load').disabled = false;
+    $('#ipa-pick').disabled = false;
+  }
+}
+
+/** 選電腦裡的 IPA；路徑留在 Rust 端，這裡只拿到 app 的名稱與版本。按取消就維持原本的選擇。 */
+async function pickIpa() {
+  const status = $('#source-status');
+  $('#source-load').disabled = true;
+  $('#ipa-pick').disabled = true;
+  try {
+    const a = await invoke('pick_ipa');
+    if (!a) return;
+    state.localIpa = true;
+    setStatus(status, '');
+    renderSourceApps([a]);
+    chooseApp(a);
+  } catch (e) {
+    setStatus(status, errorText(e), 'bad');
+  } finally {
+    $('#source-load').disabled = false;
+    $('#ipa-pick').disabled = false;
   }
 }
 
@@ -672,6 +698,7 @@ function chooseApp(a) {
 }
 
 $('#source-load').addEventListener('click', loadSource);
+$('#ipa-pick').addEventListener('click', pickIpa);
 $('#source-url').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') loadSource();
 });
@@ -695,7 +722,7 @@ function renderInstall() {
   const states = installStepStates(state.installStep);
   $('#install-steps').replaceChildren(
     ...INSTALL_STEPS.map((s, i) => {
-      const li = el('li', states[i], s.title);
+      const li = el('li', states[i], installStepTitle(s, state.localIpa));
       if (s.id === 'install' && states[i] === 'current' && state.installPercent != null) li.append(el('span', 'pct', `${state.installPercent}%`));
       return li;
     }),
@@ -737,11 +764,15 @@ async function installApp() {
   renderInstall();
   renderWizard();
   try {
-    await invoke('install_from_source', {
-      udid: state.selected,
-      sourceUrl: state.sourceUrl,
-      bundleId: state.choice.bundle_id,
-    });
+    if (state.localIpa) {
+      await invoke('install_local', { udid: state.selected });
+    } else {
+      await invoke('install_from_source', {
+        udid: state.selected,
+        sourceUrl: state.sourceUrl,
+        bundleId: state.choice.bundle_id,
+      });
+    }
     state.installed = true;
     state.installStep = 'done';
     setStatus(status, t('install.done', { name: state.choice.name }), 'ok');

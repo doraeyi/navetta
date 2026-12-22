@@ -7,6 +7,8 @@ import {
   pickDevice,
   developerModeNeeded,
   installStepStates,
+  installStepTitle,
+  INSTALL_STEPS,
   smsOptions,
   cleanCode,
   updateText,
@@ -42,6 +44,13 @@ test('每一步的放行條件', () => {
   assert.equal(canContinue('install', { installed: false }), false);
   assert.equal(canContinue('install', { installed: true }), true);
   assert.equal(canContinue('phone', {}), true);
+});
+
+test('本機 IPA 的第一步不是下載', () => {
+  setLang('zh-TW');
+  assert.equal(installStepTitle(INSTALL_STEPS[0], false), '下載最新版');
+  assert.equal(installStepTitle(INSTALL_STEPS[0], true), '讀取 IPA 檔案');
+  assert.equal(installStepTitle(INSTALL_STEPS[1], true), INSTALL_STEPS[1].title);
 });
 
 test('自動選裝置', () => {

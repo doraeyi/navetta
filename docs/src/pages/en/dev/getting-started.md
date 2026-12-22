@@ -90,3 +90,7 @@ Switch to [developer signing](../developer-signing/): your PC signs the app ever
 ## Pull request checks
 
 Every pull request runs `check.yml`: tests plus a full build of all platforms without publishing. The download page preview is attached as the `site-preview` artifact.
+
+## Test on your own iPhone before publishing
+
+If the repo is private or you don't want a public download page yet, download the `ios` artifact from the Actions run and extract it to get the `.ipa`. Then open the Navetta installer and click "Choose an IPA file on this PC…" on the "Choose an app" step. The app is still re-signed automatically, but it won't update by itself; choose the new file for each new version.

@@ -121,6 +121,8 @@ const MESSAGES = {
     'source.intro': '打開開發者給你的 App 下載頁，複製網址列的網址貼到這裡。',
     'source.load': '讀取',
     'source.loading': '讀取中…',
+    'ipa.pick': '選擇電腦裡的 IPA 檔案…',
+    'ipa.hint': 'App 還沒公開發布、只想自己測試時，可以直接選 IPA 檔。這樣裝的 App 會自動續簽，但不會自動更新；有新版時再選一次新的檔案。',
 
     'install.intro': '按「開始安裝」後，Navetta 會自動完成下面幾件事。過程中請保持 iPhone 連接並解鎖。',
     'install.to': '裝到 {device}',
@@ -129,6 +131,7 @@ const MESSAGES = {
     'install.retry': '再試一次',
     'install.done': '{name} 已經裝進 iPhone 了，按「繼續」做最後的設定。',
     'install.download': '下載最新版',
+    'install.readLocal': '讀取 IPA 檔案',
     'install.connect': '連線到 iPhone，開啟 Wi‑Fi 自動續簽',
     'install.sign': '用你的 Apple ID 簽名並安裝',
 
@@ -372,6 +375,8 @@ const MESSAGES = {
     'source.intro': 'Open the download page the developer gave you, copy the address from the address bar and paste it here.',
     'source.load': 'Load',
     'source.loading': 'Loading…',
+    'ipa.pick': 'Choose an IPA file on this PC…',
+    'ipa.hint': 'For testing an app that isn\'t published yet, choose its IPA directly. It will be re-signed automatically but not updated; choose the new file when there is a new version.',
 
     'install.intro': 'When you click "Start install", Navetta does the steps below. Keep your iPhone connected and unlocked.',
     'install.to': 'Installing on {device}',
@@ -380,6 +385,7 @@ const MESSAGES = {
     'install.retry': 'Try again',
     'install.done': '{name} is on your iPhone. Click "Continue" for the last steps.',
     'install.download': 'Download the latest version',
+    'install.readLocal': 'Read the IPA file',
     'install.connect': 'Connect to the iPhone and turn on Wi‑Fi re-signing',
     'install.sign': 'Sign with your Apple ID and install',
 

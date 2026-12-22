@@ -431,6 +431,7 @@ pub async fn refresh_app(
 #[tauri::command]
 pub fn forget_app(app: AppHandle, udid: String, bundle_id: String) {
     update_list(&app, |l| apps::remove(l, &udid, &bundle_id));
+    crate::local::prune(&app);
 }
 
 #[tauri::command]

@@ -61,6 +61,9 @@ const installStep = (id, key) => ({
 /** 安裝的進度步驟，順序跟 Rust 端送出的 step 一致。 */
 export const INSTALL_STEPS = [installStep('download', 'download'), installStep('connect', 'connect'), installStep('install', 'sign')];
 
+/** 裝本機 IPA 時不用下載，第一步改叫「讀取 IPA 檔案」。 */
+export const installStepTitle = (s, local) => (local && s.id === 'download' ? t('install.readLocal') : s.title);
+
 /** 依目前進行到哪一步，回傳每一步的狀態：done / current / todo。 */
 export function installStepStates(current) {
   if (current === 'done') return INSTALL_STEPS.map(() => 'done');
