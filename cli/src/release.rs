@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail};
 use clap::Args;
 use navetta_core::site::{SiteInput, build_site};
 use navetta_core::source::{Release, SiteUrls, Source, asset_name, build_source, parse_source};
-use navetta_core::version::{Version, sync_project};
+use navetta_core::version::{Version, check_build_number, sync_project};
 
 use crate::{github_output, load_config};
 
@@ -15,7 +15,7 @@ pub struct VersionArgs {
     /// git tag，例如 v1.2.3；預設讀 GITHUB_REF_NAME
     #[arg(long, env = "GITHUB_REF_NAME")]
     tag: String,
-    /// 指定 build number，預設由版本號算出
+    /// 指定 build number（1～2100000000），預設由版本號算出
     #[arg(long)]
     build: Option<u64>,
     /// 把版本寫進 Flutter 專案（pubspec、Info.plist、build.gradle）
@@ -26,7 +26,7 @@ pub struct VersionArgs {
 pub fn version(config: Option<&PathBuf>, a: VersionArgs) -> Result<()> {
     let v = Version::parse_tag(&a.tag)?;
     let build = match a.build {
-        Some(b) => b,
+        Some(b) => check_build_number(b)?,
         None => v.default_build_number()?,
     };
     let name = v.name();
